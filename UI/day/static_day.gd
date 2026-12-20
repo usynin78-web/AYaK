@@ -17,6 +17,12 @@ func _ready() -> void:
 	resized.connect(_apply_responsive_font_sizes)
 	_apply_responsive_font_sizes()
 
+	# Включаем фокус для управления геймпадом и клавиатурой.
+	$next_day.focus_mode = Control.FOCUS_ALL
+	$retry_day.focus_mode = Control.FOCUS_ALL
+	$menu.focus_mode = Control.FOCUS_ALL
+	$next_day.grab_focus()
+
 	# Подключаем кнопки и переводим статичные надписи.
 	$next_day.pressed.connect(_on_next_day_pressed)
 	$retry_day.pressed.connect(_on_retry_day_pressed)
