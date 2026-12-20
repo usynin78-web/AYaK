@@ -57,6 +57,9 @@ func _input(event: InputEvent) -> void:
 		if CheckpointManager.has_save():
 			continue_button.visible = true
 
+		# После заставки даём геймпаду/клавиатуре начальный фокус.
+		start_button.grab_focus()
+
 func _on_start_pressed():
 	var tree = get_tree()
 	await _play_loading_full_animation()
