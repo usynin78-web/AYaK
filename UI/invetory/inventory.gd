@@ -540,8 +540,8 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	if from_index < 0 or from_index >= slots.size():
 		return
 
-	selected_slot_index = from_index
 	_hide_action_menu()
+	selected_slot_index = from_index
 	_drop_inventory_cake()
 
 
