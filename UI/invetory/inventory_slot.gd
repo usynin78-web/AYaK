@@ -3,7 +3,7 @@ extends Button
 # Сигнал перемещения предмета между ячейками.
 signal item_dropped(from_index: int, to_index: int)
 # Сигнал правого клика по предмету для открытия меню действий.
-signal item_action_requested(slot_index: int)
+signal item_hovered(slot_index: int)
 
 const DRAG_TYPE := "inventory_slot"
 const DRAG_PREVIEW_SIZE := Vector2(160, 160)
@@ -20,12 +20,18 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 
 
-func _gui_input(event: InputEvent) -> void:
-	# Правый клик открывает действия предмета, только если ячейка не пустая.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-		if item != null:
-			item_action_requested.emit(slot_index)
-			accept_event()
+func _ready() -> void:
+	custom_minimum_size = Vector2(250, 250)
+	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	focus_mode = Control.FOCUS_NONE
+	# При наведении сообщаем инвентарю, какая ячейка выбрана.
+	mouse_entered.connect(_on_mouse_entered)
+
+
+func _on_mouse_entered() -> void:
+	if item != null:
+		item_hovered.emit(slot_index)
 
 
 func _notification(what: int) -> void:
