@@ -12,7 +12,7 @@ radius = 32.00561
 height = 91.99428
 
 [node name="cake" type="CharacterBody2D" unique_id=1581965341 groups=["hp"]]
-collision_layer = 0
+collision_layer = 2
 collision_mask = 3
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1673485540]
