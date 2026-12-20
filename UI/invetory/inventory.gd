@@ -4,6 +4,16 @@ const SLOT_SCENE = preload("res://UI/invetory/inventory_slot.tscn")
 const CAKE_SCENE = preload("res://UI/HP/cake.tscn")
 const CAKE_ITEM = preload("res://UI/invetory/item/cake_item.tres")
 
+# Именованные расстояния вместо набора случайных координат.
+const DROP_SIDE_DISTANCE: float = 105.0
+const DROP_VERTICAL_DISTANCE: float = 85.0
+const DROP_CANDIDATE_OFFSETS: Array[Vector2] = [
+	Vector2(DROP_SIDE_DISTANCE, 0),
+	Vector2(-DROP_SIDE_DISTANCE, 0),
+	Vector2(0, DROP_VERTICAL_DISTANCE),
+	Vector2(0, -DROP_VERTICAL_DISTANCE)
+]
+
 @onready var grid: GridContainer = $Panel/ScrollContainer/GridContainer
 
 @export var inventory_size: int = 15
@@ -171,38 +181,44 @@ func _drop_inventory_cake() -> void:
 	cake.add_to_group("dropped_cake")
 	world.add_child(cake)
 
-	# Ставим торт рядом с физической формой игрока, а не у корня
-	# персонажа: у Кира CollisionShape2D заметно смещён вниз.
-	var player_shape := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	var offsets: Array[Vector2] = [
-		Vector2(0, 70), Vector2(0, -70),
-		Vector2(0, 90), Vector2(0, -90),
-		Vector2(100, 0), Vector2(-100, 0)
-	]
-	var space := get_viewport().get_world_2d().direct_space_state
-	var cake_shape_node := cake.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	var placed := false
-
-	if player_shape != null and cake_shape_node != null and cake_shape_node.shape != null:
-		var query := PhysicsShapeQueryParameters2D.new()
-		query.shape = cake_shape_node.shape
-		# Игрок (layer 9) и стены (layer 3) оба пересекаются с mask 9.
-		query.collision_mask = 9
-		query.exclude = [cake.get_rid()]
-		for offset in offsets:
-			var cake_shape_position := player_shape.global_position + offset
-			cake.global_position = cake_shape_position - cake_shape_node.position
-			query.transform = cake_shape_node.global_transform
-			if space.intersect_shape(query, 1).is_empty():
-				placed = true
-				break
-
-	if not placed:
+	# Ищем свободное место рядом с физической формой игрока.
+	# Если безопасной точки нет, предмет и содержимое инвентаря не меняются.
+	var drop_position := _find_safe_cake_position(player, cake)
+	if drop_position == Vector2.INF:
 		cake.queue_free()
+		push_warning("Не найдено безопасное место для выбрасывания торта.")
 		return
 
-	CheckpointManager.register_dropped_cake(cake.global_position)
+	cake.global_position = drop_position
+	CheckpointManager.register_dropped_cake(drop_position)
 	_consume_one_from_slot(slot)
+
+
+# Ищет свободную позицию, проверяя реальную CollisionShape2D торта.
+# Возвращает Vector2.INF, если все кандидаты заняты.
+func _find_safe_cake_position(player: Node2D, cake: Node2D) -> Vector2:
+	var player_shape := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var cake_shape := cake.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if player_shape == null or cake_shape == null or cake_shape.shape == null:
+		push_warning("Не найдена CollisionShape2D игрока или торта.")
+		return Vector2.INF
+
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = cake_shape.shape
+	# Проверяем пересечение со слоями игрока и геометрии комнаты.
+	query.collision_mask = 9
+	query.exclude = [player.get_rid(), cake.get_rid()]
+
+	var space := get_viewport().get_world_2d().direct_space_state
+	for offset in DROP_CANDIDATE_OFFSETS:
+		var cake_origin: Vector2 = player_shape.global_position + offset
+		cake.global_position = cake_origin
+		query.transform = cake_shape.global_transform
+
+		if space.intersect_shape(query, 1).is_empty():
+			return cake_origin
+
+	return Vector2.INF
 
 
 # Возвращает выбранную ячейку, если в ней ещё есть предмет.
