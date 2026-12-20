@@ -4,8 +4,6 @@ const SLOT_SCENE = preload("res://UI/invetory/inventory_slot.tscn")
 
 @onready var grid: GridContainer = $Panel/ScrollContainer/GridContainer
 
-# Тестовый предмет для проверки инвентаря.
-@export var test_item: ItemData
 @export var inventory_size: int = 15
 @export var columns: int = 5
 
@@ -24,9 +22,7 @@ func _ready() -> void:
 	if CheckpointManager.has_inventory_state:
 		# Возвращаем предметы, которые были в инвентаре до перезагрузки сцены.
 		_restore_state()
-	elif test_item != null:
-		# Первый запуск: кладём тестовый предмет в первую свободную ячейку.
-		add_item(test_item)
+	# При первом запуске инвентарь остаётся пустым.
 
 
 func _process(_delta: float) -> void:
