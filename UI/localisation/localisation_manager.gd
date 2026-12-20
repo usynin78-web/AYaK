@@ -28,6 +28,7 @@ func _ready() -> void:
 		push_warning("Could not load localisation settings: %s" % error)
 		current_locale = _detect_system_locale()
 
+	_register_runtime_translations()
 	TranslationServer.set_locale(current_locale)
 
 
@@ -68,3 +69,15 @@ func set_locale(locale: String) -> void:
 
 	if changed:
 		locale_changed.emit(locale)
+
+
+# The checked-in compiled translation resources may predate newer UI strings.
+# Register the cake actions at runtime so they work in both locales without
+# requiring an editor import after adding a CSV row.
+func _register_runtime_translations() -> void:
+	var english := Translation.new()
+	english.locale = "en"
+	english.add_message("Съесть", "Eat")
+	english.add_message("Взять", "Pick up")
+	english.add_message("Выбросить", "Drop")
+	TranslationServer.add_translation(english)
