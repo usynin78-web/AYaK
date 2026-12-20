@@ -306,14 +306,12 @@ func _joystick_radius() -> float:
 
 
 func _joystick_center() -> Vector2:
-	var radius := _joystick_radius()
+	# Стик размещён в пропорциях присланного скриншота.
 	var viewport_size := get_viewport_rect().size
-
 	return Vector2(
-		radius * 2.15,
-		viewport_size.y - radius * 2.15
+		viewport_size.x * 0.098,
+		viewport_size.y * 0.707
 	)
-
 
 func _button_radius(id: String) -> float:
 	if id == "cancel":
@@ -324,60 +322,26 @@ func _button_radius(id: String) -> float:
 
 func _button_center(id: String) -> Vector2:
 	var viewport_size := get_viewport_rect().size
-	var radius := _joystick_radius()
 
 	match id:
-		"attack":
-			return Vector2(
-				viewport_size.x - radius * 2.0,
-				viewport_size.y - radius * 2.0
-			)
-
+		# Координаты заданы долями экрана по скриншоту 1840x920,
+		# поэтому сохраняют ту же композицию при других разрешениях.
+		"drop": # F слева от стика, верхний ряд
+			return Vector2(viewport_size.x * 0.068, viewport_size.y * 0.478)
+		"rmb": # кнопка мыши рядом с F
+			return Vector2(viewport_size.x * 0.125, viewport_size.y * 0.478)
+		"pickup": # Q ниже и правее F/RMB
+			return Vector2(viewport_size.x * 0.174, viewport_size.y * 0.571)
+		"inventory": # I внизу ближе к центру, перед Shift
+			return Vector2(viewport_size.x * 0.764, viewport_size.y * 0.826)
 		"shift":
-			return Vector2(
-				viewport_size.x - radius * 3.55,
-				viewport_size.y - radius * 1.3
-			)
-
-		"interact":
-			return Vector2(
-				viewport_size.x - radius * 2.0,
-				viewport_size.y - radius * 3.55
-			)
-
-		"cancel":
-			return Vector2(
-				viewport_size.x - radius * 0.95,
-				radius * 0.7
-			)
-
-		"inventory":
-			# I размещена слева от Shift, как на присланном скриншоте.
-			return Vector2(
-				viewport_size.x - radius * 4.65,
-				viewport_size.y - radius * 2.7
-			)
-
-		"drop":
-			# F слева, как на референсе, над областью стика.
-			return Vector2(
-				radius * 1.45,
-				viewport_size.y - radius * 4.8
-			)
-
-		"rmb":
-			# Кнопка ПКМ справа от F.
-			return Vector2(
-				radius * 2.85,
-				viewport_size.y - radius * 4.8
-			)
-
-		"pickup":
-			# Q ниже ПКМ, но не вплотную к джойстику.
-			return Vector2(
-				radius * 2.75,
-				viewport_size.y - radius * 3.65
-			)
+			return Vector2(viewport_size.x * 0.832, viewport_size.y * 0.783)
+		"interact": # E справа сверху от атаки
+			return Vector2(viewport_size.x * 0.913, viewport_size.y * 0.565)
+		"attack":
+			return Vector2(viewport_size.x * 0.910, viewport_size.y * 0.696)
+		"cancel": # Esc в самом верхнем правом углу
+			return Vector2(viewport_size.x * 0.951, viewport_size.y * 0.065)
 
 	return Vector2.ZERO
 
