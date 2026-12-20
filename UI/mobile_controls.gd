@@ -27,6 +27,15 @@ const E_TEXTURE: Texture2D = preload(
 const ESC_TEXTURE: Texture2D = preload(
 	"res://Gameplay object button/Mob.V/Esc.png"
 )
+const RMB_TEXTURE: Texture2D = preload(
+	"res://Gameplay object button/Mob.V/rmb.png"
+)
+const Q_TEXTURE: Texture2D = preload(
+	"res://Gameplay object button/Mob.V/Q.png"
+)
+const F_TEXTURE: Texture2D = preload(
+	"res://Gameplay object button/Mob.V/F.png"
+)
 
 const JOYSTICK_BASE_TEXTURE: Texture2D = preload(
 	"res://Gameplay object button/Mob.V/Joystick1.png"
@@ -60,6 +69,24 @@ const BUTTONS := [
 		"action": &"ui_cancel",
 		"hold": false,
 		"texture": ESC_TEXTURE
+	},
+	{
+		"id": "rmb",
+		"action": &"",
+		"hold": false,
+		"texture": RMB_TEXTURE
+	},
+	{
+		"id": "pickup",
+		"action": &"pickup_item",
+		"hold": false,
+		"texture": Q_TEXTURE
+	},
+	{
+		"id": "drop",
+		"action": &"drop_inventory_item",
+		"hold": false,
+		"texture": F_TEXTURE
 	},
 ]
 
@@ -139,7 +166,10 @@ func _handle_touch_pressed(finger: int, position: Vector2) -> void:
 
 		if _button_center(id).distance_to(position) <= _button_radius(id):
 			touch_targets[finger] = id
-			_press_button(button)
+			if id == "rmb":
+				_toggle_player_item_prompts()
+			else:
+				_press_button(button)
 			get_viewport().set_input_as_handled()
 			return
 
@@ -167,6 +197,14 @@ func _handle_touch_released(finger: int) -> void:
 
 			queue_redraw()
 			return
+
+
+func _toggle_player_item_prompts() -> void:
+	# На телефоне кнопка ПКМ открывает тот же контекст предмета у Кира,
+	# что и правая кнопка мыши на ПК, без имитации положения курсора.
+	var inventory := get_tree().get_first_node_in_group("inventory")
+	if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
+		inventory.toggle_player_cake_prompts()
 
 
 func _press_button(button: Dictionary) -> void:
@@ -302,6 +340,24 @@ func _button_center(id: String) -> Vector2:
 			return Vector2(
 				viewport_size.x - radius * 0.95,
 				radius * 0.7
+			)
+
+		"rmb":
+			return Vector2(
+				radius * 2.0,
+				viewport_size.y - radius * 5.1
+			)
+
+		"pickup":
+			return Vector2(
+				radius * 2.0,
+				viewport_size.y - radius * 3.8
+			)
+
+		"drop":
+			return Vector2(
+				viewport_size.x - radius * 3.55,
+				viewport_size.y - radius * 1.3
 			)
 
 	return Vector2.ZERO
