@@ -57,17 +57,41 @@ func _create_action_menu() -> void:
 	action_menu.z_index = 100
 	add_child(action_menu)
 
-	var eat_label := Label.new()
-	eat_label.text = "(E) Съесть"
-	eat_label.add_theme_font_override("font", preload("res://font/Neucha forayak/Neucha-Regular.ttf"))
-	eat_label.add_theme_font_size_override("font_size", 40)
-	action_menu.add_child(eat_label)
+	# Используем те же изображения клавиш, что и в подсказках взаимодействия с тортом в мире.
+	var eat_prompt := _create_action_prompt(
+		preload("res://Gameplay object button/Ebutton.svg"),
+		"Съесть"
+	)
+	var drop_prompt := _create_action_prompt(
+		preload("res://Gameplay object button/Fbutton.svg"),
+		"Выбросить"
+	)
+	action_menu.add_child(eat_prompt)
+	action_menu.add_child(drop_prompt)
 
-	var drop_label := Label.new()
-	drop_label.text = "(F) Выбросить"
-	drop_label.add_theme_font_override("font", preload("res://font/Neucha forayak/Neucha-Regular.ttf"))
-	drop_label.add_theme_font_size_override("font_size", 40)
-	action_menu.add_child(drop_label)
+
+# Собирает строку подсказки из иконки клавиши и текста.
+func _create_action_prompt(icon_texture: Texture2D, action_text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+
+	var icon := TextureRect.new()
+	icon.texture = icon_texture
+	icon.custom_minimum_size = Vector2(70, 70)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+
+	var label := Label.new()
+	label.text = tr(action_text)
+	label.add_theme_font_override(
+		"font",
+		preload("res://font/Neucha forayak/Neucha-Regular.ttf")
+	)
+	label.add_theme_font_size_override("font_size", 48)
+	row.add_child(label)
+
+	return row
 
 	action_menu.hide()
 
