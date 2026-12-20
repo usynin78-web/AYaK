@@ -169,12 +169,16 @@ func _drop_inventory_cake() -> void:
 	world.add_child(cake)
 	cake.add_to_group("dropped_cake")
 
-	# Пробуем несколько точек вокруг Кира, чтобы торт не оказался внутри стены.
+	# Проверяем свободное место по физической форме торта, включая слой World.
+	# В проекте стены находятся на 3-м слое, поэтому маска самого торта
+	# не подходит: она может не видеть стены.
 	var offsets: Array[Vector2] = [
-		Vector2(70, 0), Vector2(-70, 0),
-		Vector2(0, 70), Vector2(0, -70),
-		Vector2(100, 35), Vector2(-100, 35),
-		Vector2(100, -35), Vector2(-100, -35)
+		Vector2(110, 0), Vector2(-110, 0),
+		Vector2(0, 110), Vector2(0, -110),
+		Vector2(130, 55), Vector2(-130, 55),
+		Vector2(130, -55), Vector2(-130, -55),
+		Vector2(170, 0), Vector2(-170, 0),
+		Vector2(0, 170), Vector2(0, -170)
 	]
 	var space := get_viewport().get_world_2d().direct_space_state
 	var cake_shape_node := cake.get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -183,14 +187,13 @@ func _drop_inventory_cake() -> void:
 	if cake_shape_node != null and cake_shape_node.shape != null:
 		var query := PhysicsShapeQueryParameters2D.new()
 		query.shape = cake_shape_node.shape
-		# Проверяем те же слои, с которыми сталкивается физическое тело торта.
-		query.collision_mask = cake.collision_mask
-		query.exclude = [player.get_rid()]
+		query.collision_mask = 7 # Player + NPC + World, включая стены.
+		# Исключаем Кира и сам создаваемый торт из проверки пересечений.
+		query.exclude = [player.get_rid(), cake.get_rid()]
 		for offset in offsets:
-			var candidate_position: Vector2 = player.global_position + offset
-			cake.global_position = candidate_position
-			# Учитываем локальные смещение и поворот CollisionShape2D.
-			# Иначе проверяется центр Кира, а не реальная форма торта.
+			cake.global_position = player.global_position + offset
+			# Берём глобальный transform формы после перемещения торта,
+			# чтобы учитывать её локальное смещение и поворот в cake.tscn.
 			query.transform = cake_shape_node.global_transform
 			if space.intersect_shape(query, 1).is_empty():
 				placed = true
