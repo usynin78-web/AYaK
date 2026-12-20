@@ -102,7 +102,15 @@ func _physics_process(delta: float) -> void:
 		if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
 			inventory.toggle_player_cake_prompts()
 
-	# Ввод направления.
+	# Когда открыт инвентарь, крестовина управляет его фокусом,
+	# а не перемещает Кира по комнате.
+	var inventory_ui := get_tree().get_first_node_in_group("inventory")
+	if inventory_ui != null and inventory_ui.visible:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		return
+
+	# Ввод направления: левый стик и клавиши/крестовина в InputMap.
 	var input_vector := Vector2(
 		Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
 		Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
