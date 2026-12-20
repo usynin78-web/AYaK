@@ -16,6 +16,8 @@ func _ready() -> void:
 	# Экран и его анимация должны работать во время паузы.
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 
+	start_button.focus_mode = Control.FOCUS_ALL
+	menu_button.focus_mode = Control.FOCUS_ALL
 	start_button.pressed.connect(_on_start_pressed)
 	menu_button.pressed.connect(_on_menu_pressed)
 
@@ -35,6 +37,7 @@ func show_screen() -> void:
 		entrance_tween.kill()
 
 	visible = true
+	start_button.grab_focus()
 	modulate.a = 0.0
 	position = start_position + Vector2(0.0, slide_distance)
 
