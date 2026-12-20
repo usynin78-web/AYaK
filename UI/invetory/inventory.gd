@@ -165,6 +165,12 @@ func _create_player_cake_prompt(icon_texture: Texture2D, action_text: String) ->
 	return row
 
 
+func _is_over_inventory_ui(viewport_position: Vector2) -> bool:
+	if $Panel.get_global_rect().has_point(viewport_position):
+		return true
+	return action_menu.visible and action_menu.get_global_rect().has_point(viewport_position)
+
+
 # ПКМ по Кирчику открывает подсказки, если в инвентаре есть торт.
 func _input(event: InputEvent) -> void:
 	# Keep the inventory toggle as an explicit close key. Other keyboard presses
@@ -176,7 +182,7 @@ func _input(event: InputEvent) -> void:
 				_hide_action_menu()
 				_set_player_cake_prompts_open(false)
 		elif event is InputEventMouseButton and event.pressed:
-			if not get_global_rect().has_point(event.position) and not get_viewport().gui_is_dragging():
+			if not _is_over_inventory_ui(event.position) and not get_viewport().gui_is_dragging():
 				hide()
 				_hide_action_menu()
 				_set_player_cake_prompts_open(false)
