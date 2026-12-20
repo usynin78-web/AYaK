@@ -174,13 +174,15 @@ func _drop_inventory_cake() -> void:
 	# Проверяем свободное место по физической форме торта, включая слой World.
 	# В проекте стены находятся на 3-м слое, поэтому маска самого торта
 	# не подходит: она может не видеть стены.
+	# Ищем место совсем рядом с Киром, а не в полуметре от него.
+	# Сначала небольшое смещение в стороны, затем чуть дальше, если тесно.
 	var offsets: Array[Vector2] = [
-		Vector2(110, 0), Vector2(-110, 0),
-		Vector2(0, 110), Vector2(0, -110),
-		Vector2(130, 55), Vector2(-130, 55),
-		Vector2(130, -55), Vector2(-130, -55),
-		Vector2(170, 0), Vector2(-170, 0),
-		Vector2(0, 170), Vector2(0, -170)
+		Vector2(35, 0), Vector2(-35, 0),
+		Vector2(0, 35), Vector2(0, -35),
+		Vector2(45, 35), Vector2(-45, 35),
+		Vector2(45, -35), Vector2(-45, -35),
+		Vector2(65, 0), Vector2(-65, 0),
+		Vector2(0, 65), Vector2(0, -65)
 	]
 	var space := get_viewport().get_world_2d().direct_space_state
 	var cake_shape_node := cake.get_node_or_null("CollisionShape2D") as CollisionShape2D
