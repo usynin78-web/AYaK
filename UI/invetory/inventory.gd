@@ -60,10 +60,7 @@ func _process(_delta: float) -> void:
 		player_cake_prompts.hide()
 
 	if player_cake_prompts_open:
-		var player := get_tree().get_first_node_in_group("player") as Node2D
-		if player != null:
-			var screen_pos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
-			player_cake_prompts.position = screen_pos + Vector2(-110, -150)
+		_position_player_cake_prompts()
 
 
 # Создаёт ячейки инвентаря.
@@ -180,10 +177,43 @@ func toggle_player_cake_prompts() -> void:
 	player_cake_prompts_open = not player_cake_prompts_open
 	player_cake_prompts.visible = player_cake_prompts_open
 	if player_cake_prompts_open:
-		var player := get_tree().get_first_node_in_group("player") as Node2D
-		if player != null:
-			var screen_pos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
-			player_cake_prompts.position = screen_pos + Vector2(-110, -150)
+		_position_player_cake_prompts()
+
+
+# Размещает подсказки рядом с границей видимого спрайта, не поверх персонажа.
+func _position_player_cake_prompts() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null or player_cake_prompts == null:
+		return
+
+	var visible_sprite: Sprite2D
+	for sprite_name in ["c3f", "c3b", "c3l", "c3r"]:
+		var candidate := player.get_node_or_null(sprite_name) as Sprite2D
+		if candidate != null and candidate.is_visible_in_tree() and candidate.texture != null:
+			visible_sprite = candidate
+			break
+	if visible_sprite == null:
+		return
+
+	var sprite_rect := visible_sprite.get_rect()
+	var sprite_transform := visible_sprite.get_global_transform_with_canvas()
+	var top_left := sprite_transform * sprite_rect.position
+	var top_right := sprite_transform * Vector2(sprite_rect.end.x, sprite_rect.position.y)
+	var bottom_left := sprite_transform * Vector2(sprite_rect.position.x, sprite_rect.end.y)
+	var bottom_right := sprite_transform * sprite_rect.end
+	var left_edge := minf(minf(top_left.x, top_right.x), minf(bottom_left.x, bottom_right.x))
+	var right_edge := maxf(maxf(top_left.x, top_right.x), maxf(bottom_left.x, bottom_right.x))
+	var top_edge := minf(minf(top_left.y, top_right.y), minf(bottom_left.y, bottom_right.y))
+
+	var viewport_size := get_viewport_rect().size
+	var prompt_size := player_cake_prompts.get_combined_minimum_size()
+	var prompt_position := Vector2(right_edge + 18.0, top_edge)
+	if prompt_position.x + prompt_size.x > viewport_size.x - 12.0:
+		prompt_position.x = left_edge - prompt_size.x - 18.0
+
+	prompt_position.x = clampf(prompt_position.x, 12.0, maxf(12.0, viewport_size.x - prompt_size.x - 12.0))
+	prompt_position.y = clampf(top_edge, 12.0, maxf(12.0, viewport_size.y - prompt_size.y - 12.0))
+	player_cake_prompts.position = prompt_position
 
 
 func _inventory_has_cake() -> bool:
