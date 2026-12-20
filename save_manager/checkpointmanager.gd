@@ -193,9 +193,11 @@ func restore_dropped_cakes(world: Node2D) -> void:
 		var cake := cake_scene.instantiate() as Node2D
 		if cake == null:
 			continue
+		# Назначаем группу до добавления в дерево, чтобы cake.gd распознал
+		# восстановленный предмет уже во время _ready().
+		cake.add_to_group("dropped_cake")
 		world.add_child(cake)
 		cake.global_position = pos
-		cake.add_to_group("dropped_cake")
 
 
 # Сохраняет позицию, здоровье, мотивацию и текущий день.
