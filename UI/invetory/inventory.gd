@@ -27,6 +27,8 @@ var action_menu: VBoxContainer
 var selected_slot_index: int = -1
 # Индекс ячейки, которой управляет крестовина.
 var gamepad_slot_index: int = 0
+# Слот, предмет из которого переносится геймпадом; -1, если перенос не идёт.
+var move_source_index: int = -1
 
 # Экранные подсказки, которые открываются ПКМ по Кирчику при наличии торта.
 var player_cake_prompts: VBoxContainer
@@ -85,6 +87,7 @@ func _on_visibility_changed() -> void:
 		# Откладываем: фокус надёжно берётся, когда узлы уже видимы в дереве.
 		_focus_first_available_slot.call_deferred()
 	else:
+		_cancel_gamepad_move()
 		_hide_action_menu()
 
 
@@ -169,7 +172,9 @@ func _next_slot_index(index: int, direction: Vector2i) -> int:
 
 # A: подтверждает сфокусированный пункт меню, иначе выбирает слот и открывает меню.
 func _gamepad_accept() -> void:
-	if _menu_has_focus():
+	if move_source_index >= 0:
+		_finish_gamepad_move()
+	elif _menu_has_focus():
 		(get_viewport().gui_get_focus_owner() as Button).pressed.emit()
 	else:
 		_on_slot_pressed(gamepad_slot_index)
@@ -177,7 +182,10 @@ func _gamepad_accept() -> void:
 
 # B: закрывает меню действий, а если оно закрыто — сам инвентарь.
 func _gamepad_back() -> void:
-	if action_menu.visible:
+	if move_source_index >= 0:
+		_cancel_gamepad_move()
+		_focus_cursor_slot()
+	elif action_menu.visible:
 		_hide_action_menu()
 		_focus_cursor_slot()
 	else:
@@ -191,6 +199,34 @@ func handle_cancel() -> bool:
 		return false
 	hide()
 	return true
+
+
+# Пункт «Переместить»: предмет выбранного слота берётся в руку, крестовина выбирает
+# слот назначения, A кладёт предмет (занятый слот меняется местами), B отменяет.
+func _start_gamepad_move() -> void:
+	var slot := _get_selected_slot()
+	if slot == null:
+		return
+
+	move_source_index = slot.slot_index
+	gamepad_slot_index = move_source_index
+	slot.modulate = Color(1.0, 1.0, 1.0, 0.45)
+	_hide_action_menu()
+	_focus_cursor_slot()
+
+
+func _finish_gamepad_move() -> void:
+	var from_index := move_source_index
+	_cancel_gamepad_move()
+	move_item(from_index, gamepad_slot_index)
+	_focus_cursor_slot()
+
+
+# Сбрасывает перенос и возвращает слоту обычный вид.
+func _cancel_gamepad_move() -> void:
+	if move_source_index >= 0 and move_source_index < slots.size():
+		slots[move_source_index].modulate = Color.WHITE
+	move_source_index = -1
 
 
 # Находится ли фокус геймпада внутри открытого меню действий.
@@ -226,10 +262,13 @@ func _create_action_menu() -> void:
 	var eat_button := _create_action_prompt("Съесть")
 	var drop_button := _create_action_prompt("Выбросить")
 	# Теперь действие выбирается кликом по кнопке, а не запоминанием клавиши.
+	var move_button := _create_action_prompt("Переместить")
 	eat_button.pressed.connect(_eat_inventory_cake)
 	drop_button.pressed.connect(_drop_inventory_cake)
+	move_button.pressed.connect(_start_gamepad_move)
 	action_menu.add_child(eat_button)
 	action_menu.add_child(drop_button)
+	action_menu.add_child(move_button)
 	action_menu.hide()
 
 
@@ -460,6 +499,7 @@ func _on_slot_pressed(slot_index: int) -> void:
 
 
 func _on_slot_item_drag_started(_slot_index: int) -> void:
+	_cancel_gamepad_move()
 	_hide_action_menu()
 
 
