@@ -51,7 +51,8 @@ func _process(_delta: float) -> void:
 	pickup_prompt.position = screen_pos + Vector2(30, 0)
 
 	var hp: Node = _find_health_component(player)
-	var can_eat := hp != null and hp.current_health < hp.max_health
+	# Явно указываем bool, чтобы Godot не пытался вывести тип из выражения.
+	var can_eat: bool = hp != null and hp.current_health < hp.max_health
 	eat_prompt.visible = can_eat
 	pickup_prompt.visible = true
 
