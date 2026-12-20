@@ -178,6 +178,14 @@ func register_dropped_cake(pos: Vector2) -> void:
 	dropped_cake_positions.append(pos)
 
 
+# Удаляет запись о торте, который игрок съел или подобрал.
+func unregister_dropped_cake(pos: Vector2) -> void:
+	for i in range(dropped_cake_positions.size() - 1, -1, -1):
+		if dropped_cake_positions[i].distance_to(pos) < 2.0:
+			dropped_cake_positions.remove_at(i)
+			return
+
+
 # Восстанавливает выброшенные торты при загрузке игровой сцены.
 func restore_dropped_cakes(world: Node2D) -> void:
 	var cake_scene: PackedScene = preload("res://UI/HP/cake.tscn")
