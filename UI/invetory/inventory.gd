@@ -171,33 +171,27 @@ func _drop_inventory_cake() -> void:
 	cake.add_to_group("dropped_cake")
 	world.add_child(cake)
 
-	# Проверяем свободное место по физической форме торта, включая слой World.
-	# В проекте стены находятся на 3-м слое, поэтому маска самого торта
-	# не подходит: она может не видеть стены.
-	# Ищем место совсем рядом с Киром, а не в полуметре от него.
-	# Сначала небольшое смещение в стороны, затем чуть дальше, если тесно.
+	# Ставим торт рядом с физической формой игрока, а не у корня
+	# персонажа: у Кира CollisionShape2D заметно смещён вниз.
+	var player_shape := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	var offsets: Array[Vector2] = [
-		Vector2(35, 0), Vector2(-35, 0),
-		Vector2(0, 35), Vector2(0, -35),
-		Vector2(45, 35), Vector2(-45, 35),
-		Vector2(45, -35), Vector2(-45, -35),
-		Vector2(65, 0), Vector2(-65, 0),
-		Vector2(0, 65), Vector2(0, -65)
+		Vector2(0, 70), Vector2(0, -70),
+		Vector2(0, 90), Vector2(0, -90),
+		Vector2(100, 0), Vector2(-100, 0)
 	]
 	var space := get_viewport().get_world_2d().direct_space_state
 	var cake_shape_node := cake.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	var placed := false
 
-	if cake_shape_node != null and cake_shape_node.shape != null:
+	if player_shape != null and cake_shape_node != null and cake_shape_node.shape != null:
 		var query := PhysicsShapeQueryParameters2D.new()
 		query.shape = cake_shape_node.shape
-		query.collision_mask = 7 # Player + NPC + World, включая стены.
-		# Исключаем Кира и сам создаваемый торт из проверки пересечений.
-		query.exclude = [player.get_rid(), cake.get_rid()]
+		# Игрок (layer 9) и стены (layer 3) оба пересекаются с mask 9.
+		query.collision_mask = 9
+		query.exclude = [cake.get_rid()]
 		for offset in offsets:
-			cake.global_position = player.global_position + offset
-			# Берём глобальный transform формы после перемещения торта,
-			# чтобы учитывать её локальное смещение и поворот в cake.tscn.
+			var cake_shape_position := player_shape.global_position + offset
+			cake.global_position = cake_shape_position - cake_shape_node.position
 			query.transform = cake_shape_node.global_transform
 			if space.intersect_shape(query, 1).is_empty():
 				placed = true
