@@ -54,6 +54,11 @@ func _process(_delta: float) -> void:
 		player_cake_prompts_open = false
 		player_cake_prompts.hide()
 
+	# Hide the world prompt as soon as the last cake leaves the inventory.
+	if player_cake_prompts_open and not _inventory_has_cake():
+		player_cake_prompts_open = false
+		player_cake_prompts.hide()
+
 	if player_cake_prompts_open:
 		var player := get_tree().get_first_node_in_group("player") as Node2D
 		if player != null:
