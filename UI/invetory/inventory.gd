@@ -25,6 +25,8 @@ var slots: Array[Button] = []
 # Меню действий выбранного предмета.
 var action_menu: VBoxContainer
 var selected_slot_index: int = -1
+# Индекс ячейки, которой управляет крестовина.
+var gamepad_slot_index: int = 0
 
 # Экранные подсказки, которые открываются ПКМ по Кирчику при наличии торта.
 var player_cake_prompts: VBoxContainer
@@ -57,6 +59,40 @@ func _process(delta: float) -> void:
 		visible = not visible
 		_hide_action_menu()
 		_set_player_cake_prompts_open(false)
+		if visible:
+			gamepad_slot_index = 0
+			if not slots.is_empty():
+				slots[gamepad_slot_index].grab_focus()
+
+	# Управление крестовиной напрямую: перемещение по сетке 5x3.
+	# Левый аналоговый стик не читаем, он остаётся для движения персонажа.
+	if visible:
+		if Input.is_action_just_pressed("ui_left"):
+			gamepad_slot_index = maxi(0, gamepad_slot_index - 1)
+			_focus_gamepad_slot()
+		elif Input.is_action_just_pressed("ui_right"):
+			gamepad_slot_index = mini(slots.size() - 1, gamepad_slot_index + 1)
+			_focus_gamepad_slot()
+		elif Input.is_action_just_pressed("ui_up"):
+			gamepad_slot_index = maxi(0, gamepad_slot_index - columns)
+			_focus_gamepad_slot()
+		elif Input.is_action_just_pressed("ui_down"):
+			gamepad_slot_index = mini(slots.size() - 1, gamepad_slot_index + columns)
+			_focus_gamepad_slot()
+
+		# A открывает меню действий выбранной ячейки.
+		if Input.is_action_just_pressed("ui_accept") and gamepad_slot_index >= 0 and gamepad_slot_index < slots.size():
+			_on_slot_pressed(gamepad_slot_index)
+
+		# B или Select/Esc закрывает меню действий, затем инвентарь.
+		if Input.is_action_just_pressed("ui_cancel"):
+			if action_menu.visible:
+				_hide_action_menu()
+				_focus_gamepad_slot()
+			else:
+				visible = false
+				_hide_action_menu()
+
 
 	# Пока подсказки открыты, мобильные кнопки E/F проверяются в _process:
 	# Input.action_press() из сенсорного UI не создаёт обычный InputEventKey.
@@ -72,6 +108,14 @@ func _process(delta: float) -> void:
 
 	if player_cake_prompts_open:
 		_position_player_cake_prompts(delta)
+
+
+# Устанавливает фокус на текущий слот и обновляет выбранный индекс.
+func _focus_gamepad_slot() -> void:
+	if gamepad_slot_index < 0 or gamepad_slot_index >= slots.size():
+		return
+	slots[gamepad_slot_index].grab_focus()
+	selected_slot_index = gamepad_slot_index
 
 
 # Создаёт ячейки инвентаря.
