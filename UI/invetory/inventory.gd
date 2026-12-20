@@ -167,7 +167,36 @@ func _drop_inventory_cake() -> void:
 		return
 
 	world.add_child(cake)
-	cake.global_position = player.global_position + Vector2(60, 0)
+	cake.add_to_group("dropped_cake")
+
+	# Пробуем несколько точек вокруг Кира, чтобы торт не оказался внутри стены.
+	var offsets: Array[Vector2] = [
+		Vector2(70, 0), Vector2(-70, 0),
+		Vector2(0, 70), Vector2(0, -70),
+		Vector2(100, 35), Vector2(-100, 35),
+		Vector2(100, -35), Vector2(-100, -35)
+	]
+	var space := get_viewport().get_world_2d().direct_space_state
+	var cake_shape_node := cake.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var placed := false
+
+	if cake_shape_node != null and cake_shape_node.shape != null:
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape = cake_shape_node.shape
+		query.collision_mask = 3
+		query.exclude = [player.get_rid()]
+		for offset in offsets:
+			query.transform = Transform2D(0.0, player.global_position + offset)
+			if space.intersect_shape(query, 1).is_empty():
+				cake.global_position = player.global_position + offset
+				placed = true
+				break
+
+	if not placed:
+		cake.queue_free()
+		return
+
+	CheckpointManager.register_dropped_cake(cake.global_position)
 	_consume_one_from_slot(slot)
 
 
