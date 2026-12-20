@@ -61,7 +61,7 @@ func _input(event: InputEvent) -> void:
 
 	# Обрабатываем двойное касание на сенсорных устройствах
 	elif event is InputEventScreenTouch and event.pressed:
-		if event.tap_count >= 2:
+		if event.double_tap:
 			# Повторное двойное касание возвращает камеру к Кирчику
 			if mobile_focus_active:
 				mobile_focus_active = false
