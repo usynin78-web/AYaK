@@ -19,6 +19,8 @@ var unique_id := ""
 var player: CharacterBody2D = null
 var player_inside := false
 var _is_used := false
+# Меню действий открывается ПКМ по торту рядом с игроком.
+var action_menu_open := false
 
 # Подсказки действий создаются кодом, чтобы не требовать ручной настройки узлов.
 var prompt_layer: CanvasLayer
@@ -38,6 +40,7 @@ func _ready() -> void:
 	_create_prompts()
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
+	input_event.connect(_on_cake_input_event))
 
 
 func _process(_delta: float) -> void:
@@ -55,14 +58,22 @@ func _process(_delta: float) -> void:
 	var hp: Node = _find_health_component(player)
 	# Явно указываем bool, чтобы Godot не пытался вывести тип из выражения.
 	var can_eat: bool = hp != null and hp.current_health < hp.max_health
-	eat_prompt.visible = can_eat
-	pickup_prompt.visible = true
+	eat_prompt.visible = action_menu_open and can_eat
+	pickup_prompt.visible = action_menu_open
 
-	# E — съесть, если здоровье не полное. Q — подобрать в инвентарь.
-	if can_eat and Input.is_action_just_pressed("interact"):
+	# После ПКМ игрок выбирает действие клавишей E или Q.
+	if action_menu_open and can_eat and Input.is_action_just_pressed("interact"):
 		_eat_cake(player)
-	elif Input.is_action_just_pressed("pickup_item"):
+	elif action_menu_open and Input.is_action_just_pressed("pickup_item"):
 		_pick_up_to_inventory()
+
+
+# ПКМ по торту открывает меню действий, если игрок находится рядом.
+func _on_cake_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		if player_inside and not _is_used:
+			action_menu_open = not action_menu_open
+			accept_event()
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -72,15 +83,16 @@ func _on_body_entered(body: Node2D) -> void:
 	player = body as CharacterBody2D
 	player_inside = player != null
 	if player_inside:
-		pickup_prompt.visible = true
+		pickup_prompt.visible = action_menu_open
 		var hp: Node = _find_health_component(player)
-		eat_prompt.visible = hp != null and hp.current_health < hp.max_health
+		eat_prompt.visible = action_menu_open and hp != null and hp.current_health < hp.max_health
 
 
 func _on_body_exited(body: Node2D) -> void:
 	if body == player:
 		player_inside = false
 		player = null
+		action_menu_open = false
 		eat_prompt.visible = false
 		pickup_prompt.visible = false
 
