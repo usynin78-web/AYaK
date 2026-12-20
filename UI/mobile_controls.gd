@@ -559,10 +559,6 @@ func _draw() -> void:
 		var base_btn_size := _button_draw_size(button, radius)
 		var is_pressed := _is_button_pressed(id)
 
-		if is_pressed:
-			var ring_radius := maxf(base_btn_size.x, base_btn_size.y) * 0.52
-			draw_arc(center, ring_radius, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.35), 3.0, true)
-
 		var draw_size := base_btn_size * (pressed_scale if is_pressed else 1.0)
 		var color := Color(1.0, 1.0, 1.0, pressed_opacity if is_pressed else idle_opacity)
 		draw_texture_rect(
