@@ -15,6 +15,12 @@ var unique_id := ""
 # Если true — торт исчезнет после использования.
 @export var destroy_after_heal: bool = true
 
+# Если true — торт кладётся в инвентарь, а не съедается сразу при касании.
+@export var pickup_to_inventory: bool = true
+
+# Предмет, который появляется в инвентаре.
+@export var item_data: ItemData = preload("res://UI/invetory/item/cake_item.tres")
+
 var _is_used: bool = false
 
 
@@ -37,6 +43,11 @@ func _process(_delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	# Проверяем, что торт коснулся именно игрока.
 	if _is_used or not body.is_in_group("player"):
+		return
+
+	# Торт поднимается в инвентарь и не лечит сразу.
+	if pickup_to_inventory:
+		_pick_up_to_inventory()
 		return
 
 	# Ищем компонент здоровья у игрока.
@@ -90,6 +101,28 @@ func _on_body_entered(body: Node2D) -> void:
 		print("Сохранён торт:", unique_id)
 
 		_get_pickup_root().queue_free()
+
+
+# Кладёт торт в инвентарь и убирает его из мира.
+func _pick_up_to_inventory() -> void:
+	var inventory := get_tree().get_first_node_in_group("inventory")
+
+	if inventory == null or item_data == null:
+		return
+
+	# Если места нет, торт остаётся лежать.
+	if not inventory.add_item(item_data):
+		print("Инвентарь полон, торт остался на месте")
+		return
+
+	_is_used = true
+
+	# Запоминаем, что торт уже подобран.
+	CheckpointManager.removed_objects[unique_id] = true
+
+	print("Торт в инвентаре:", unique_id)
+
+	_get_pickup_root().queue_free()
 
 
 # Поиск компонента здоровья.

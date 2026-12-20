@@ -17,6 +17,12 @@ var npc_positions: Dictionary = {}
 # Исчезнувшие или уничтоженные объекты.
 var removed_objects: Dictionary = {}
 
+# Содержимое инвентаря: [{"slot": int, "item": путь к ресурсу, "count": int}].
+var inventory_items: Array = []
+
+# true, если инвентарь уже заполнялся и его состояние нужно восстанавливать.
+var has_inventory_state: bool = false
+
 # Исходные позиции Кира и NPC.
 var initial_player_position: Vector2 = Vector2.ZERO
 var initial_npc_positions: Dictionary = {}
@@ -38,6 +44,10 @@ func load_save_data() -> void:
 
 	removed_objects = config.get_value("world", "removed_objects", {})
 	npc_positions = config.get_value("world", "npc_positions", {})
+
+	# Загружаем содержимое инвентаря.
+	has_inventory_state = config.has_section_key("world", "inventory_items")
+	inventory_items = config.get_value("world", "inventory_items", [])
 
 	# Загружаем исходные позиции, если они уже сохранены.
 	initial_npc_positions = config.get_value(
@@ -199,6 +209,10 @@ func save_checkpoint(pos: Vector2, hp: int) -> void:
 	config.set_value("world", "removed_objects", removed_objects)
 	config.set_value("world", "npc_positions", npc_positions)
 
+	# Сохраняем содержимое инвентаря.
+	if has_inventory_state:
+		config.set_value("world", "inventory_items", inventory_items)
+
 	# Не забываем сохранить исходные позиции.
 	config.set_value(
 		"world",
@@ -319,6 +333,9 @@ func clear_save() -> void:
 
 	removed_objects.clear()
 	npc_positions.clear()
+
+	inventory_items.clear()
+	has_inventory_state = false
 
 	initial_npc_positions.clear()
 	initial_player_position = Vector2.ZERO
