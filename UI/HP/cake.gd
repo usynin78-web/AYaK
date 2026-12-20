@@ -58,13 +58,14 @@ func _process(_delta: float) -> void:
 	var hp: Node = _find_health_component(player)
 	# Явно указываем bool, чтобы Godot не пытался вывести тип из выражения.
 	var can_eat: bool = hp != null and hp.current_health < hp.max_health
-	eat_prompt.visible = action_menu_open and can_eat
-	pickup_prompt.visible = action_menu_open
+	eat_prompt.visible = can_eat
+	pickup_prompt.visible = true
 
-	# После ПКМ игрок выбирает действие клавишей E или Q.
-	if action_menu_open and can_eat and Input.is_action_just_pressed("interact"):
+	# Подсказки и действия доступны сразу при нахождении рядом с тортом.
+	# E — съесть, Q — подобрать. ПКМ больше не блокирует взаимодействие.
+	if can_eat and Input.is_action_just_pressed("interact"):
 		_eat_cake(player)
-	elif action_menu_open and Input.is_action_just_pressed("pickup_item"):
+	elif Input.is_action_just_pressed("pickup_item"):
 		_pick_up_to_inventory()
 
 
@@ -83,9 +84,9 @@ func _on_body_entered(body: Node2D) -> void:
 	player = body as CharacterBody2D
 	player_inside = player != null
 	if player_inside:
-		pickup_prompt.visible = action_menu_open
+		pickup_prompt.visible = true
 		var hp: Node = _find_health_component(player)
-		eat_prompt.visible = action_menu_open and hp != null and hp.current_health < hp.max_health
+		eat_prompt.visible = hp != null and hp.current_health < hp.max_health
 
 
 func _on_body_exited(body: Node2D) -> void:
