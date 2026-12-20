@@ -44,11 +44,11 @@ func _process(_delta: float) -> void:
 	if not player_inside or not is_instance_valid(player):
 		return
 
-	# Подсказки располагаются рядом с игроком, как у чекпоинта.
+	# Подсказки располагаются рядом с игроком, одна под другой.
 	var world_pos: Vector2 = player.global_position + Vector2(0, -150)
 	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * world_pos
-	eat_prompt.position = screen_pos + Vector2(-210, 0)
-	pickup_prompt.position = screen_pos + Vector2(30, 0)
+	eat_prompt.position = screen_pos + Vector2(-100, -40)
+	pickup_prompt.position = screen_pos + Vector2(-100, 40)
 
 	var hp: Node = _find_health_component(player)
 	# Явно указываем bool, чтобы Godot не пытался вывести тип из выражения.
