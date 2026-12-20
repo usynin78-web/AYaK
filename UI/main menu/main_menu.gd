@@ -12,6 +12,10 @@ var started: bool = false
 
 func _ready() -> void:
 	start_button.visible = false
+	start_button.focus_mode = Control.FOCUS_ALL
+	continue_button.focus_mode = Control.FOCUS_ALL
+	exit_button.focus_mode = Control.FOCUS_ALL
+	setting_button.focus_mode = Control.FOCUS_ALL
 	continue_button.visible = false
 	exit_button.visible = false
 	setting_button.visible = false
@@ -43,6 +47,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if (event is InputEventKey and event.pressed) \
+	or (event is InputEventJoypadButton and event.pressed) \
 	or (event is InputEventMouseButton \
 	and event.pressed \
 	and event.button_index == MOUSE_BUTTON_LEFT):
