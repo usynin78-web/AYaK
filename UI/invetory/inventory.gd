@@ -173,8 +173,7 @@ func _is_over_inventory_ui(viewport_position: Vector2) -> bool:
 
 # ПКМ по Кирчику открывает подсказки, если в инвентаре есть торт.
 func _input(event: InputEvent) -> void:
-	# Keep the inventory toggle as an explicit close key. Other keyboard presses
-	# also close the panel; clicks inside it remain available to its controls.
+	# Close the inventory on general input while preserving clicks on its UI.
 	if visible:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if not InputMap.event_is_action(event, "inventory_toggle"):
@@ -187,7 +186,6 @@ func _input(event: InputEvent) -> void:
 				_hide_action_menu()
 				_set_player_cake_prompts_open(false)
 
-func _input(event: InputEvent) -> void:
 	# Пока подсказки возле игрока открыты, E съедает торт, F выбрасывает.
 	if player_cake_prompts_open and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
