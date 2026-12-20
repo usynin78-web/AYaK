@@ -147,9 +147,15 @@ func _input(event: InputEvent) -> void:
 	if player == null or not _inventory_has_cake():
 		return
 
-	var mouse_world: Vector2 = get_global_mouse_position()
-	# Проверяем клик в небольшой области вокруг игрока, а не по любому месту экрана.
-	if mouse_world.distance_to(player.global_position) <= 90.0:
+	# event.position находится в координатах viewport, а позиция Кира — в мировых.
+	# Переводим точку клика в мир, учитывая камеру и масштаб сцены.
+	var mouse_world: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
+	# Допускаем клик по всей видимой области спрайта, а не только рядом с точкой origin.
+	var player_shape := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var click_radius := 140.0
+	if player_shape != null and player_shape.shape is RectangleShape2D:
+		click_radius = maxf(click_radius, player_shape.shape.size.length() * 0.5)
+	if mouse_world.distance_to(player.global_position) <= click_radius:
 		player_cake_prompts_open = not player_cake_prompts_open
 		player_cake_prompts.visible = player_cake_prompts_open
 		get_viewport().set_input_as_handled()
