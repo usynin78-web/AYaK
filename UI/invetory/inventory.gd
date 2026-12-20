@@ -55,7 +55,7 @@ func _create_slots() -> void:
 		grid.add_child(slot)
 		slot.setup(i)
 		slot.item_dropped.connect(_on_slot_item_dropped)
-		slot.item_action_requested.connect(_on_slot_item_action_requested)
+		slot.item_hovered.connect(_on_slot_item_hovered)
 		slots.append(slot)
 
 
@@ -68,45 +68,38 @@ func _create_action_menu() -> void:
 	add_child(action_menu)
 
 	# Используем те же изображения клавиш, что и в подсказках взаимодействия с тортом в мире.
-	var eat_prompt := _create_action_prompt(
+	var eat_button := _create_action_prompt(
 		preload("res://Gameplay object button/Ebutton.svg"),
 		"Съесть"
 	)
-	var drop_prompt := _create_action_prompt(
+	var drop_button := _create_action_prompt(
 		preload("res://Gameplay object button/Fbutton.svg"),
 		"Выбросить"
 	)
-	action_menu.add_child(eat_prompt)
-	action_menu.add_child(drop_prompt)
+	# Теперь действие выбирается кликом по кнопке, а не запоминанием клавиши.
+	eat_button.pressed.connect(_eat_inventory_cake)
+	drop_button.pressed.connect(_drop_inventory_cake)
+	action_menu.add_child(eat_button)
+	action_menu.add_child(drop_button)
 	action_menu.hide()
 
 
 # Собирает строку подсказки из иконки клавиши и текста.
-func _create_action_prompt(icon_texture: Texture2D, action_text: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-
-	var icon := TextureRect.new()
-	icon.texture = icon_texture
-	icon.custom_minimum_size = Vector2(70, 70)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(icon)
-
-	var label := Label.new()
-	label.text = tr(action_text)
-	label.add_theme_font_override(
+func _create_action_prompt(icon_texture: Texture2D, action_text: String) -> Button:
+	var button := Button.new()
+	button.text = tr(action_text)
+	button.icon = icon_texture
+	button.custom_minimum_size = Vector2(250, 75)
+	button.add_theme_font_override(
 		"font",
 		preload("res://font/Neucha forayak/Neucha-Regular.ttf")
 	)
-	label.add_theme_font_size_override("font_size", 48)
-	row.add_child(label)
-
-	return row
+	button.add_theme_font_size_override("font_size", 36)
+	return button
 
 
-# Правый клик по ячейке открывает меню её действий.
-func _on_slot_item_action_requested(slot_index: int) -> void:
+# Наведение на заполненную ячейку показывает меню её действий.
+func _on_slot_item_hovered(slot_index: int) -> void:
 	if slot_index < 0 or slot_index >= slots.size() or slots[slot_index].item == null:
 		_hide_action_menu()
 		return
