@@ -1,136 +1,179 @@
-
 extends Area2D
 
-@onready var feer_marker = $"../Marker2D"
+@onready var feer_marker: Marker2D = $"../Marker2D"
 
-# Уникальный ID предмета для сохранения.
+# Уникальный ID торта, чтобы сохранять факт его использования.
 var unique_id := ""
 
-# Сколько здоровья восстанавливает торт.
+# Сколько здоровья и мотивации восстанавливает торт.
 @export var heal_amount: int = 25
-
-# Сколько мотивации восстанавливает торт.
 @export var motivation_heal_amount: int = 15
 
-# Если true — торт исчезнет после использования.
+# Удалять торт из мира после съедения или подбора.
 @export var destroy_after_heal: bool = true
 
-# Если true — торт кладётся в инвентарь, а не съедается сразу при касании.
-@export var pickup_to_inventory: bool = true
-
-# Предмет, который появляется в инвентаре.
+# Предмет для инвентаря.
 @export var item_data: ItemData = preload("res://UI/invetory/item/cake_item.tres")
 
-var _is_used: bool = false
+# Игрок, который сейчас находится рядом с тортом.
+var player: CharacterBody2D = null
+var player_inside := false
+var _is_used := false
+
+# Подсказки действий создаются кодом, чтобы не требовать ручной настройки узлов.
+var prompt_layer: CanvasLayer
+var eat_prompt: Control
+var pickup_prompt: Control
 
 
 func _ready() -> void:
-	# Получаем путь до объекта как временный уникальный ID.
 	unique_id = str(_get_pickup_root().get_path())
-
-	print("cake", unique_id)
-	print("словарь", CheckpointManager.removed_objects)
 
 	if CheckpointManager.removed_objects.has(unique_id):
 		_get_pickup_root().queue_free()
 		return
 
+	_create_prompts()
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+
 
 func _process(_delta: float) -> void:
 	z_index = int(feer_marker.global_position.y)
 
+	if not player_inside or not is_instance_valid(player):
+		return
+
+	# Подсказки располагаются рядом с игроком, как у чекпоинта.
+	var world_pos: Vector2 = player.global_position + Vector2(0, -150)
+	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * world_pos
+	eat_prompt.position = screen_pos + Vector2(-210, 0)
+	pickup_prompt.position = screen_pos + Vector2(30, 0)
+
+	var hp: Node = _find_health_component(player)
+	var can_eat := hp != null and hp.current_health < hp.max_health
+	eat_prompt.visible = can_eat
+	pickup_prompt.visible = true
+
+	# E — съесть, если здоровье не полное. Q — подобрать в инвентарь.
+	if can_eat and Input.is_action_just_pressed("interact"):
+		_eat_cake(player)
+	elif Input.is_action_just_pressed("pickup_item"):
+		_pick_up_to_inventory()
+
 
 func _on_body_entered(body: Node2D) -> void:
-	# Проверяем, что торт коснулся именно игрока.
 	if _is_used or not body.is_in_group("player"):
 		return
 
-	# Торт поднимается в инвентарь и не лечит сразу.
-	if pickup_to_inventory:
-		_pick_up_to_inventory()
+	player = body as CharacterBody2D
+	player_inside = player != null
+	if player_inside:
+		pickup_prompt.visible = true
+		var hp: Node = _find_health_component(player)
+		eat_prompt.visible = hp != null and hp.current_health < hp.max_health
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body == player:
+		player_inside = false
+		player = null
+		eat_prompt.visible = false
+		pickup_prompt.visible = false
+
+
+# Съедает торт и восстанавливает показатели персонажа.
+func _eat_cake(body: Node2D) -> void:
+	var health_component: Node = _find_health_component(body)
+	var motivation_component: Node = _find_motivation_component(body)
+
+	# По условию действие доступно только при неполном HP.
+	if health_component == null or health_component.current_health >= health_component.max_health:
 		return
 
-	# Ищем компонент здоровья у игрока.
-	var health_component := _find_health_component(body)
+	var health_before: int = health_component.current_health
+	health_component.heal(heal_amount)
 
-	# Ищем компонент мотивации у игрока.
-	var motivation_component := _find_motivation_component(body)
-
-	# Если ни один показатель нельзя восстановить, ничего не делаем.
-	if health_component == null and motivation_component == null:
-		return
-
-	var health_before: int = 0
-	var health_after: int = 0
-
-	var motivation_before: int = 0
-	var motivation_after: int = 0
-
-	# Восстанавливаем здоровье.
-	if health_component != null:
-		health_before = health_component.current_health
-		health_component.heal(heal_amount)
-		health_after = health_component.current_health
-
-	# Восстанавливаем мотивацию.
 	if motivation_component != null:
-		motivation_before = motivation_component.current_motivation
 		motivation_component.change_motivation(motivation_heal_amount)
-		motivation_after = motivation_component.current_motivation
 
-	# Проверяем, изменился ли хотя бы один показатель.
-	var health_restored := health_after > health_before
-	var motivation_restored := motivation_after > motivation_before
+	print("Кир восстановил ", health_component.current_health - health_before, " HP")
 
-	if not health_restored and not motivation_restored:
-		return
-
-	if health_restored:
-		print("Кир восстановил ", health_after - health_before, " HP")
-
-	if motivation_restored:
-		print("Кир восстановил ", motivation_after - motivation_before, " мотивации")
-
-	# Удаляем весь торт, а не только Area2D с этим скриптом.
 	if destroy_after_heal:
-		_is_used = true
-
-		# Запоминаем, что этот торт уже был использован.
-		CheckpointManager.removed_objects[unique_id] = true
-
-		print("Сохранён торт:", unique_id)
-
-		_get_pickup_root().queue_free()
+		_remove_cake()
 
 
-# Кладёт торт в инвентарь и убирает его из мира.
+# Подбирает торт в инвентарь по Q.
 func _pick_up_to_inventory() -> void:
 	var inventory := get_tree().get_first_node_in_group("inventory")
-
 	if inventory == null or item_data == null:
 		return
 
-	# Если места нет, торт остаётся лежать.
+	# Если инвентарь полон, торт остаётся в мире.
 	if not inventory.add_item(item_data):
 		print("Инвентарь полон, торт остался на месте")
 		return
 
+	print("Торт добавлен в инвентарь")
+	_remove_cake()
+
+
+# Сохраняет факт использования и удаляет торт из сцены.
+func _remove_cake() -> void:
 	_is_used = true
-
-	# Запоминаем, что торт уже подобран.
 	CheckpointManager.removed_objects[unique_id] = true
-
-	print("Торт в инвентаре:", unique_id)
-
 	_get_pickup_root().queue_free()
 
 
-# Поиск компонента здоровья.
-func _find_health_component(body: Node2D) -> Node:
-	var health_component := body.get_node_or_null("HealthComponent")
+# Создаёт экранные подсказки в стиле чекпоинта.
+func _create_prompts() -> void:
+	prompt_layer = CanvasLayer.new()
+	prompt_layer.name = "ActionPrompts"
+	add_child(prompt_layer)
 
-	if health_component != null:
-		return health_component
+	eat_prompt = _create_prompt(
+		preload("res://Gameplay object button/Ebutton.svg"),
+		"Съесть"
+	)
+	pickup_prompt = _create_prompt(
+		preload("res://Gameplay object button/Qbutton.svg"),
+		"Взять"
+	)
+
+	prompt_layer.add_child(eat_prompt)
+	prompt_layer.add_child(pickup_prompt)
+	eat_prompt.visible = false
+	pickup_prompt.visible = false
+
+
+func _create_prompt(icon_texture: Texture2D, action_text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+
+	var icon := TextureRect.new()
+	icon.texture = icon_texture
+	icon.custom_minimum_size = Vector2(70, 70)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+
+	var label := Label.new()
+	label.text = tr(action_text)
+	label.add_theme_font_override(
+		"font",
+		preload("res://font/Neucha forayak/Neucha-Regular.ttf")
+	)
+	label.add_theme_font_size_override("font_size", 48)
+	row.add_child(label)
+
+	return row
+
+
+# Поиск компонента здоровья игрока.
+func _find_health_component(body: Node2D) -> Node:
+	var component := body.get_node_or_null("HealthComponent")
+	if component != null:
+		return component
 
 	for child in body.get_children():
 		if child.is_in_group("hp") and child.has_method("heal"):
@@ -139,12 +182,11 @@ func _find_health_component(body: Node2D) -> Node:
 	return null
 
 
-# Поиск компонента мотивации.
+# Поиск компонента мотивации игрока.
 func _find_motivation_component(body: Node2D) -> Node:
-	var motivation_component := body.get_node_or_null("MotivationComponent")
-
-	if motivation_component != null:
-		return motivation_component
+	var component := body.get_node_or_null("MotivationComponent")
+	if component != null:
+		return component
 
 	for child in body.get_children():
 		if child.has_method("change_motivation"):
@@ -156,5 +198,4 @@ func _find_motivation_component(body: Node2D) -> Node:
 func _get_pickup_root() -> Node:
 	if get_parent() != null:
 		return get_parent()
-
 	return self
