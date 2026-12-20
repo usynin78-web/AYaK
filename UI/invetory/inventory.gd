@@ -138,48 +138,22 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	if visible or event is not InputEventMouseButton:
+
+
+
+# Вызывается C3, когда ПКМ попал непосредственно по рисунку игрока.
+# Показывает подсказки только если торт действительно есть в инвентаре.
+func toggle_player_cake_prompts() -> void:
+	if visible or not _inventory_has_cake():
 		return
-	if event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
-		return
 
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null or not _inventory_has_cake():
-		return
-
-	# Берём текущую позицию мыши в координатах игрового мира.
-	# Не используем event.position: у Control она локальная, поэтому камера/UI могли
-	# смещать проверку клика относительно видимого положения Кира.
-	var mouse_world: Vector2 = get_global_mouse_position()
-
-	# Проверяем попадание в физическую форму игрока через Physics2D.
-	# Так клик срабатывает по реальному коллайдеру Кира, а не по условному радиусу.
-	var query := PhysicsPointQueryParameters2D.new()
-	query.position = mouse_world
-	query.collide_with_areas = true
-	query.collide_with_bodies = true
-	query.collision_mask = 0xFFFFFFFF
-	var hits := get_world_2d().direct_space_state.intersect_point(query, 32)
-	var clicked_player := false
-	for hit in hits:
-		var collider: Object = hit.get("collider")
-		if collider == player:
-			clicked_player = true
-			break
-		if collider is Node:
-			var parent := collider as Node
-			while parent != null:
-				if parent == player:
-					clicked_player = true
-					break
-				parent = parent.get_parent()
-		if clicked_player:
-			break
-
-	if clicked_player:
-		player_cake_prompts_open = not player_cake_prompts_open
-		player_cake_prompts.visible = player_cake_prompts_open
-		get_viewport().set_input_as_handled()
+	player_cake_prompts_open = not player_cake_prompts_open
+	player_cake_prompts.visible = player_cake_prompts_open
+	if player_cake_prompts_open:
+		var player := get_tree().get_first_node_in_group("player") as Node2D
+		if player != null:
+			var screen_pos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
+			player_cake_prompts.position = screen_pos + Vector2(-110, -150)
 
 
 func _inventory_has_cake() -> bool:
