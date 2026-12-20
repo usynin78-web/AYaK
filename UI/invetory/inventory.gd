@@ -29,6 +29,7 @@ var selected_slot_index: int = -1
 # Экранные подсказки, которые открываются ПКМ по Кирчику при наличии торта.
 var player_cake_prompts: VBoxContainer
 var player_cake_prompts_open := false
+var player_cake_prompt_tween: Tween
 
 
 func _ready() -> void:
@@ -37,6 +38,10 @@ func _ready() -> void:
 
 	hide()
 	grid.columns = columns
+	# Empty inventory background passes drag events to this full-screen drop target.
+	$Panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	$Panel/ScrollContainer.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	_create_action_menu()
 	_create_slots()
 	_create_player_cake_prompts()
@@ -47,20 +52,18 @@ func _ready() -> void:
 	# При первом запуске инвентарь остаётся пустым.
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inventory_toggle"):
 		visible = not visible
 		_hide_action_menu()
-		player_cake_prompts_open = false
-		player_cake_prompts.hide()
+		_set_player_cake_prompts_open(false)
 
-	# Hide the world prompt as soon as the last cake leaves the inventory.
+	# Close the world prompt when the last cake leaves the inventory.
 	if player_cake_prompts_open and not _inventory_has_cake():
-		player_cake_prompts_open = false
-		player_cake_prompts.hide()
+		_set_player_cake_prompts_open(false)
 
 	if player_cake_prompts_open:
-		_position_player_cake_prompts()
+		_position_player_cake_prompts(delta)
 
 
 # Создаёт ячейки инвентаря.
@@ -71,6 +74,7 @@ func _create_slots() -> void:
 		slot.setup(i)
 		slot.item_dropped.connect(_on_slot_item_dropped)
 		slot.item_hovered.connect(_on_slot_item_hovered)
+		slot.item_drag_started.connect(_on_slot_item_drag_started)
 		slots.append(slot)
 
 
@@ -165,6 +169,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
+	# F на мобильной кнопке вызывает то же выбрасывание предмета из подсказки.
+	if player_cake_prompts_open and Input.is_action_just_pressed("drop_inventory_item"):
+		_drop_inventory_cake_from_player_prompt()
+		get_viewport().set_input_as_handled()
+
 
 
 
@@ -174,14 +183,47 @@ func toggle_player_cake_prompts() -> void:
 	if visible or not _inventory_has_cake():
 		return
 
-	player_cake_prompts_open = not player_cake_prompts_open
-	player_cake_prompts.visible = player_cake_prompts_open
-	if player_cake_prompts_open:
+	_set_player_cake_prompts_open(not player_cake_prompts_open)
+
+
+# Плавно показывает или скрывает подсказки, отменяя незавершённый переход.
+func _set_player_cake_prompts_open(open: bool) -> void:
+	if player_cake_prompts == null:
+		return
+
+	player_cake_prompts_open = open
+	if player_cake_prompt_tween != null and player_cake_prompt_tween.is_running():
+		player_cake_prompt_tween.kill()
+
+	if open:
 		_position_player_cake_prompts()
+		player_cake_prompts.pivot_offset = player_cake_prompts.get_combined_minimum_size() / 2.0
+		player_cake_prompts.modulate = Color(1, 1, 1, 0)
+		player_cake_prompts.scale = Vector2(0.94, 0.94)
+		player_cake_prompts.show()
+
+		player_cake_prompt_tween = create_tween().set_parallel(true)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "modulate", Color.WHITE, 0.16
+		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "scale", Vector2.ONE, 0.2
+		).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		if not player_cake_prompts.visible:
+			return
+		player_cake_prompt_tween = create_tween().set_parallel(true)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "modulate", Color(1, 1, 1, 0), 0.12
+		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "scale", Vector2(0.96, 0.96), 0.12
+		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		player_cake_prompt_tween.chain().tween_callback(player_cake_prompts.hide)
 
 
 # Размещает подсказки рядом с границей видимого спрайта, не поверх персонажа.
-func _position_player_cake_prompts() -> void:
+func _position_player_cake_prompts(delta: float = 0.0) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null or player_cake_prompts == null:
 		return
@@ -213,7 +255,11 @@ func _position_player_cake_prompts() -> void:
 
 	prompt_position.x = clampf(prompt_position.x, 12.0, maxf(12.0, viewport_size.x - prompt_size.x - 12.0))
 	prompt_position.y = clampf(top_edge, 12.0, maxf(12.0, viewport_size.y - prompt_size.y - 12.0))
-	player_cake_prompts.position = prompt_position
+	if delta > 0.0:
+		var follow_weight := 1.0 - exp(-delta * 18.0)
+		player_cake_prompts.position = player_cake_prompts.position.lerp(prompt_position, follow_weight)
+	else:
+		player_cake_prompts.position = prompt_position
 
 
 func _inventory_has_cake() -> bool:
@@ -239,6 +285,10 @@ func _eat_inventory_cake_from_player_prompt() -> void:
 func _drop_inventory_cake_from_player_prompt() -> void:
 	selected_slot_index = _get_cake_slot().slot_index if _get_cake_slot() != null else -1
 	_drop_inventory_cake()
+
+
+func _on_slot_item_drag_started(_slot_index: int) -> void:
+	_hide_action_menu()
 
 
 func _on_slot_item_hovered(slot_index: int) -> void:
@@ -464,6 +514,45 @@ func move_item(from_index: int, to_index: int) -> void:
 		from_slot.set_item(to_slot.item, to_slot.item_count)
 	to_slot.set_item(moving_item, moving_count)
 	_save_state()
+
+
+# Внешняя область инвентаря принимает торт как выбрасывание в мир.
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+	if not visible or not data is Dictionary or data.get("type", "") != "inventory_slot":
+		return false
+
+	var from_index := int(data.get("from", -1))
+	if from_index < 0 or from_index >= slots.size():
+		return false
+
+	var source_slot: Button = slots[from_index]
+	if source_slot.item == null or source_slot.item.item_id != "cake":
+		return false
+
+	# Convert the root-local drag position and each cell through their actual
+	# canvas transforms so slots continue to accept ordinary inventory moves.
+	var pointer_viewport := get_global_transform_with_canvas() * at_position
+	for slot in slots:
+		if not slot.is_visible_in_tree():
+			continue
+		var slot_local := slot.get_global_transform_with_canvas().affine_inverse() * pointer_viewport
+		if Rect2(Vector2.ZERO, slot.size).has_point(slot_local):
+			return false
+
+	return true
+
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if not data is Dictionary:
+		return
+
+	var from_index := int(data.get("from", -1))
+	if from_index < 0 or from_index >= slots.size():
+		return
+
+	_hide_action_menu()
+	selected_slot_index = from_index
+	_drop_inventory_cake()
 
 
 # Игрок перетащил предмет из одной ячейки в другую.

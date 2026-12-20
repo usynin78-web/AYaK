@@ -4,6 +4,7 @@ extends Button
 signal item_dropped(from_index: int, to_index: int)
 # Сигнал правого клика по предмету для открытия меню действий.
 signal item_hovered(slot_index: int)
+signal item_drag_started(slot_index: int)
 
 const DRAG_TYPE := "inventory_slot"
 const DRAG_PREVIEW_SIZE := Vector2(160, 160)
@@ -64,6 +65,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if item == null:
 		return null
 
+	item_drag_started.emit(slot_index)
 	set_drag_preview(_create_drag_preview())
 	modulate = Color(1.0, 1.0, 1.0, 0.45)
 
