@@ -36,6 +36,43 @@ func _process(_delta: float) -> void:
 	z_index = int(feer_marker.global_position.y)
 
 
+# ПКМ непосредственно по видимому спрайту Кира открывает подсказки торта.
+# Проверяем рисунок, а не CollisionShape2D: физическая капсула C3 смещена
+# относительно спрайта и не совпадает с его визуальной областью.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	if event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
+		return
+
+	var mouse_world: Vector2 = get_global_mouse_position()
+	if not _is_mouse_over_player_sprite(mouse_world):
+		return
+
+	var inventory: Node = get_tree().get_first_node_in_group("inventory")
+	if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
+		inventory.toggle_player_cake_prompts()
+		get_viewport().set_input_as_handled()
+
+
+# Проверяет попадание мыши в текущий видимый рисунок Кира.
+func _is_mouse_over_player_sprite(mouse_world: Vector2) -> bool:
+	var player_sprites: Array[Sprite2D] = [
+		sprite_front,
+		sprite_back,
+		sprite_left,
+		sprite_right
+	]
+
+	for player_sprite in player_sprites:
+		if not player_sprite.visible or player_sprite.texture == null:
+			continue
+		if player_sprite.get_rect().has_point(player_sprite.to_local(mouse_world)):
+			return true
+
+	return false
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		velocity = Vector2.ZERO
