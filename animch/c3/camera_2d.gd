@@ -108,7 +108,9 @@ func _process(delta: float) -> void:
 	var mouse: Vector2 = get_viewport().get_mouse_position()
 
 	# Смещение камеры за курсором
-	var target_offset: Vector2 = mouse - center
+	var stick_vector := Vector2(Input.get_action_strength("camera_right") - Input.get_action_strength("camera_left"), Input.get_action_strength("camera_down") - Input.get_action_strength("camera_up"))
+	# Правый стик управляет смещением камеры; без отклонения остаётся мышь.
+	var target_offset: Vector2 = stick_vector.normalized() * max_offset if stick_vector.length() > 0.2 else mouse - center
 
 	# Ограничиваем обычное смещение
 	if target_offset.length() > max_offset:
