@@ -89,6 +89,12 @@ func _physics_process(delta: float) -> void:
 	if attack_timer > 0.0:
 		attack_timer -= delta
 
+	# R3 заменяет ПКМ по Кирчику: открывает контекстные подсказки предметов.
+	if Input.is_action_just_pressed("player_item_prompts"):
+		var inventory: Node = get_tree().get_first_node_in_group("inventory")
+		if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
+			inventory.toggle_player_cake_prompts()
+
 	# Ввод направления.
 	var input_vector := Vector2(
 		Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
