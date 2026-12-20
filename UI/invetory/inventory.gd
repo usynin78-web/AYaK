@@ -58,6 +58,14 @@ func _process(delta: float) -> void:
 		_hide_action_menu()
 		_set_player_cake_prompts_open(false)
 
+	# Пока подсказки открыты, мобильные кнопки E/F проверяются в _process:
+	# Input.action_press() из сенсорного UI не создаёт обычный InputEventKey.
+	if player_cake_prompts_open:
+		if Input.is_action_just_pressed("interact"):
+			_eat_inventory_cake_from_player_prompt()
+		elif Input.is_action_just_pressed("drop_inventory_item"):
+			_drop_inventory_cake_from_player_prompt()
+
 	# Close the world prompt when the last cake leaves the inventory.
 	if player_cake_prompts_open and not _inventory_has_cake():
 		_set_player_cake_prompts_open(false)
