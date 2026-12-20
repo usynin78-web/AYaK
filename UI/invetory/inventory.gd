@@ -83,6 +83,7 @@ func _create_slots() -> void:
 		slot.item_dropped.connect(_on_slot_item_dropped)
 		slot.item_hovered.connect(_on_slot_item_hovered)
 		slot.item_drag_started.connect(_on_slot_item_drag_started)
+		slot.pressed.connect(_on_slot_pressed.bind(i))
 		slots.append(slot)
 
 
@@ -312,6 +313,11 @@ func _eat_inventory_cake_from_player_prompt() -> void:
 func _drop_inventory_cake_from_player_prompt() -> void:
 	selected_slot_index = _get_cake_slot().slot_index if _get_cake_slot() != null else -1
 	_drop_inventory_cake()
+
+
+# A/Enter на сфокусированной ячейке открывает меню действий предмета.
+func _on_slot_pressed(slot_index: int) -> void:
+	_on_slot_item_hovered(slot_index)
 
 
 func _on_slot_item_drag_started(_slot_index: int) -> void:
