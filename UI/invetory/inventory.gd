@@ -29,6 +29,7 @@ var selected_slot_index: int = -1
 # Экранные подсказки, которые открываются ПКМ по Кирчику при наличии торта.
 var player_cake_prompts: VBoxContainer
 var player_cake_prompts_open := false
+var player_cake_prompt_tween: Tween
 
 
 func _ready() -> void:
@@ -47,20 +48,18 @@ func _ready() -> void:
 	# При первом запуске инвентарь остаётся пустым.
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inventory_toggle"):
 		visible = not visible
 		_hide_action_menu()
-		player_cake_prompts_open = false
-		player_cake_prompts.hide()
+		_set_player_cake_prompts_open(false)
 
-	# Hide the world prompt as soon as the last cake leaves the inventory.
+	# Close the world prompt when the last cake leaves the inventory.
 	if player_cake_prompts_open and not _inventory_has_cake():
-		player_cake_prompts_open = false
-		player_cake_prompts.hide()
+		_set_player_cake_prompts_open(false)
 
 	if player_cake_prompts_open:
-		_position_player_cake_prompts()
+		_position_player_cake_prompts(delta)
 
 
 # Создаёт ячейки инвентаря.
@@ -174,14 +173,47 @@ func toggle_player_cake_prompts() -> void:
 	if visible or not _inventory_has_cake():
 		return
 
-	player_cake_prompts_open = not player_cake_prompts_open
-	player_cake_prompts.visible = player_cake_prompts_open
-	if player_cake_prompts_open:
+	_set_player_cake_prompts_open(not player_cake_prompts_open)
+
+
+# Плавно показывает или скрывает подсказки, отменяя незавершённый переход.
+func _set_player_cake_prompts_open(open: bool) -> void:
+	if player_cake_prompts == null:
+		return
+
+	player_cake_prompts_open = open
+	if player_cake_prompt_tween != null and player_cake_prompt_tween.is_running():
+		player_cake_prompt_tween.kill()
+
+	if open:
 		_position_player_cake_prompts()
+		player_cake_prompts.pivot_offset = player_cake_prompts.get_combined_minimum_size() / 2.0
+		player_cake_prompts.modulate = Color(1, 1, 1, 0)
+		player_cake_prompts.scale = Vector2(0.94, 0.94)
+		player_cake_prompts.show()
+
+		player_cake_prompt_tween = create_tween().set_parallel(true)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "modulate", Color.WHITE, 0.16
+		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "scale", Vector2.ONE, 0.2
+		).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		if not player_cake_prompts.visible:
+			return
+		player_cake_prompt_tween = create_tween().set_parallel(true)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "modulate", Color(1, 1, 1, 0), 0.12
+		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		player_cake_prompt_tween.tween_property(
+			player_cake_prompts, "scale", Vector2(0.96, 0.96), 0.12
+		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		player_cake_prompt_tween.chain().tween_callback(player_cake_prompts.hide)
 
 
 # Размещает подсказки рядом с границей видимого спрайта, не поверх персонажа.
-func _position_player_cake_prompts() -> void:
+func _position_player_cake_prompts(delta: float = 0.0) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null or player_cake_prompts == null:
 		return
@@ -213,7 +245,11 @@ func _position_player_cake_prompts() -> void:
 
 	prompt_position.x = clampf(prompt_position.x, 12.0, maxf(12.0, viewport_size.x - prompt_size.x - 12.0))
 	prompt_position.y = clampf(top_edge, 12.0, maxf(12.0, viewport_size.y - prompt_size.y - 12.0))
-	player_cake_prompts.position = prompt_position
+	if delta > 0.0:
+		var follow_weight := 1.0 - exp(-delta * 18.0)
+		player_cake_prompts.position = player_cake_prompts.position.lerp(prompt_position, follow_weight)
+	else:
+		player_cake_prompts.position = prompt_position
 
 
 func _inventory_has_cake() -> bool:
