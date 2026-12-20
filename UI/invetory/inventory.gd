@@ -80,7 +80,7 @@ func _on_slot_item_action_requested(slot_index: int) -> void:
 
 	selected_slot_index = slot_index
 	var slot: Control = slots[slot_index]
-	action_menu.position = slot.position + Vector2(slot.size.x + 10, 0)
+	action_menu.position = slot.get_global_position() + Vector2(slot.size.x + 10, 0)
 	action_menu.show()
 
 
