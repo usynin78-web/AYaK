@@ -318,6 +318,9 @@ func _drop_inventory_cake_from_player_prompt() -> void:
 # A/Enter на сфокусированной ячейке открывает меню действий предмета.
 func _on_slot_pressed(slot_index: int) -> void:
 	_on_slot_item_hovered(slot_index)
+	# После A переводим фокус на первое действие предмета.
+	if action_menu.visible and action_menu.get_child_count() > 0:
+		action_menu.get_child(0).grab_focus()
 
 
 func _on_slot_item_drag_started(_slot_index: int) -> void:
@@ -333,6 +336,10 @@ func _on_slot_item_hovered(slot_index: int) -> void:
 	var slot: Control = slots[slot_index]
 	action_menu.position = slot.get_global_position() + Vector2(slot.size.x + 10, 0)
 	action_menu.show()
+	# Открытое меню действий доступно для навигации геймпадом.
+	for child in action_menu.get_children():
+		if child is Control:
+			child.focus_mode = Control.FOCUS_ALL
 
 
 func _hide_action_menu() -> void:
