@@ -29,8 +29,14 @@ func _process(_delta: float) -> void:
 		var screen_pos = get_viewport().get_canvas_transform() * world_pos
 		e_icon.position = screen_pos
 
-	if player_inside and Input.is_action_just_pressed("interact"):
+	# Пока открыт инвентарь, A (interact) выбирает слот и не должна сохранять чекпоинт.
+	if player_inside and not _is_inventory_open() and Input.is_action_just_pressed("interact"):
 		_activate_checkpoint()
+
+
+func _is_inventory_open() -> bool:
+	var inventory := get_tree().get_first_node_in_group("inventory") as Control
+	return inventory != null and inventory.visible
 
 
 func _on_body_entered(body: Node2D) -> void:

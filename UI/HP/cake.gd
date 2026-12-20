@@ -61,12 +61,21 @@ func _process(_delta: float) -> void:
 	eat_prompt.visible = can_eat
 	pickup_prompt.visible = true
 
+	# Пока открыт инвентарь, A/X/Y управляют им и не должны действовать на торт в мире.
+	if _is_inventory_open():
+		return
+
 	# Подсказки и действия доступны сразу при нахождении рядом с тортом.
 	# E — съесть, Q — подобрать. ПКМ больше не блокирует взаимодействие.
 	if can_eat and Input.is_action_just_pressed("interact"):
 		_eat_cake(player)
 	elif Input.is_action_just_pressed("pickup_item"):
 		_pick_up_to_inventory()
+
+
+func _is_inventory_open() -> bool:
+	var inventory := get_tree().get_first_node_in_group("inventory") as Control
+	return inventory != null and inventory.visible
 
 
 # ПКМ по торту открывает меню действий, если игрок находится рядом.

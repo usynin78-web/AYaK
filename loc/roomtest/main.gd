@@ -18,8 +18,13 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	# Ловим ESC через InputMap (ui_cancel).
+	# Ловим ESC и Select через InputMap (ui_cancel).
 	if Input.is_action_just_pressed("ui_cancel"):
+		# Открытый инвентарь поглощает Esc/Select: закрывается он, а не игра.
+		var inventory: Node = get_tree().get_first_node_in_group("inventory")
+		if inventory != null and inventory.has_method("handle_cancel") and inventory.handle_cancel():
+			return
+
 		start_exit_to_menu()
 
 
