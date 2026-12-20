@@ -189,6 +189,16 @@ func _drop_inventory_cake() -> void:
 		return
 
 	cake.global_position = drop_position
+
+	# Коллизия сразу остаётся в безопасной точке, а вниз анимируется только картинка.
+	# Поэтому это визуальное «падение», а не физическое движение объекта.
+	var cake_sprite := cake.get_node_or_null("Sprite2D") as Sprite2D
+	if cake_sprite != null:
+		cake_sprite.position = Vector2(0, -45)
+		var drop_tween := cake.create_tween()
+		drop_tween.tween_property(cake_sprite, "position", Vector2.ZERO, 0.25) \
+			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
 	CheckpointManager.register_dropped_cake(drop_position)
 	_consume_one_from_slot(slot)
 
