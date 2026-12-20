@@ -502,6 +502,45 @@ func move_item(from_index: int, to_index: int) -> void:
 	_save_state()
 
 
+# Внешняя область инвентаря принимает торт как выбрасывание в мир.
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+	if not visible or not data is Dictionary or data.get("type", "") != "inventory_slot":
+		return false
+
+	var from_index := int(data.get("from", -1))
+	if from_index < 0 or from_index >= slots.size():
+		return false
+
+	var source_slot: Button = slots[from_index]
+	if source_slot.item == null or source_slot.item.item_id != "cake":
+		return false
+
+	# Convert the root-local drag position and each cell through their actual
+	# canvas transforms so slots continue to accept ordinary inventory moves.
+	var pointer_viewport := get_global_transform_with_canvas() * at_position
+	for slot in slots:
+		if not slot.is_visible_in_tree():
+			continue
+		var slot_local := slot.get_global_transform_with_canvas().affine_inverse() * pointer_viewport
+		if slot.get_rect().has_point(slot_local):
+			return false
+
+	return true
+
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if not data is Dictionary:
+		return
+
+	var from_index := int(data.get("from", -1))
+	if from_index < 0 or from_index >= slots.size():
+		return
+
+	selected_slot_index = from_index
+	_hide_action_menu()
+	_drop_inventory_cake()
+
+
 # Игрок перетащил предмет из одной ячейки в другую.
 func _on_slot_item_dropped(from_index: int, to_index: int) -> void:
 	_hide_action_menu()
