@@ -38,6 +38,10 @@ func _ready() -> void:
 
 	hide()
 	grid.columns = columns
+	# Empty inventory background passes drag events to this full-screen drop target.
+	$Panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	$Panel/ScrollContainer.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	_create_action_menu()
 	_create_slots()
 	_create_player_cake_prompts()
@@ -522,7 +526,7 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 		if not slot.is_visible_in_tree():
 			continue
 		var slot_local := slot.get_global_transform_with_canvas().affine_inverse() * pointer_viewport
-		if slot.get_rect().has_point(slot_local):
+		if Rect2(Vector2.ZERO, slot.size).has_point(slot_local):
 			return false
 
 	return true
