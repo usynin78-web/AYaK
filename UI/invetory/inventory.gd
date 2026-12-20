@@ -166,8 +166,10 @@ func _drop_inventory_cake() -> void:
 	if cake == null:
 		return
 
-	world.add_child(cake)
+	# Группа назначается до add_child(), чтобы _ready() сразу видел,
+	# что это выброшенный предмет, а не обычный торт из сцены.
 	cake.add_to_group("dropped_cake")
+	world.add_child(cake)
 
 	# Проверяем свободное место по физической форме торта, включая слой World.
 	# В проекте стены находятся на 3-м слое, поэтому маска самого торта
