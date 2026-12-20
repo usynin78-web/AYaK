@@ -289,7 +289,7 @@ func _button_center(id: String) -> Vector2:
 		"shift":
 			return Vector2(
 				viewport_size.x - radius * 3.55,
-				viewport_size.y - radius * 1.9
+				viewport_size.y - radius * 1.65
 			)
 
 		"interact":
