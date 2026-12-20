@@ -47,6 +47,7 @@ func _ready() -> void:
 	_create_action_menu()
 	_create_slots()
 	_create_player_cake_prompts()
+	visibility_changed.connect(_on_visibility_changed)
 
 	if CheckpointManager.has_inventory_state:
 		# Возвращаем предметы, которые были в инвентаре до перезагрузки сцены.
@@ -55,44 +56,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Start (и клавиша I) открывает и закрывает инвентарь.
+	# Фокус на слот при открытии ставит _on_visibility_changed().
 	if Input.is_action_just_pressed("inventory_toggle"):
 		visible = not visible
 		_hide_action_menu()
 		_set_player_cake_prompts_open(false)
-		if visible:
-			gamepad_slot_index = 0
-			if not slots.is_empty():
-				slots[gamepad_slot_index].grab_focus()
-
-	# Управление крестовиной напрямую: перемещение по сетке 5x3.
-	# Левый аналоговый стик не читаем, он остаётся для движения персонажа.
-	if visible:
-		if Input.is_action_just_pressed("ui_left"):
-			gamepad_slot_index = maxi(0, gamepad_slot_index - 1)
-			_focus_gamepad_slot()
-		elif Input.is_action_just_pressed("ui_right"):
-			gamepad_slot_index = mini(slots.size() - 1, gamepad_slot_index + 1)
-			_focus_gamepad_slot()
-		elif Input.is_action_just_pressed("ui_up"):
-			gamepad_slot_index = maxi(0, gamepad_slot_index - columns)
-			_focus_gamepad_slot()
-		elif Input.is_action_just_pressed("ui_down"):
-			gamepad_slot_index = mini(slots.size() - 1, gamepad_slot_index + columns)
-			_focus_gamepad_slot()
-
-		# A открывает меню действий выбранной ячейки.
-		if Input.is_action_just_pressed("ui_accept") and gamepad_slot_index >= 0 and gamepad_slot_index < slots.size():
-			_on_slot_pressed(gamepad_slot_index)
-
-		# B или Select/Esc закрывает меню действий, затем инвентарь.
-		if Input.is_action_just_pressed("ui_cancel"):
-			if action_menu.visible:
-				_hide_action_menu()
-				_focus_gamepad_slot()
-			else:
-				visible = false
-				_hide_action_menu()
-
 
 	# Пока подсказки открыты, мобильные кнопки E/F проверяются в _process:
 	# Input.action_press() из сенсорного UI не создаёт обычный InputEventKey.
@@ -110,12 +79,126 @@ func _process(delta: float) -> void:
 		_position_player_cake_prompts(delta)
 
 
-# Устанавливает фокус на текущий слот и обновляет выбранный индекс.
-func _focus_gamepad_slot() -> void:
+# Инвентарь открылся — ставим фокус на слот. Закрылся — убираем меню действий.
+func _on_visibility_changed() -> void:
+	if visible:
+		# Откладываем: фокус надёжно берётся, когда узлы уже видимы в дереве.
+		_focus_first_available_slot.call_deferred()
+	else:
+		_hide_action_menu()
+
+
+# Фокус на первый непустой слот; если инвентарь пуст — на первый слот.
+func _focus_first_available_slot() -> void:
+	if not visible or slots.is_empty():
+		return
+
+	gamepad_slot_index = 0
+	for slot in slots:
+		if slot.item != null:
+			gamepad_slot_index = slot.slot_index
+			break
+
+	_focus_cursor_slot()
+
+
+# Фокус на слот, которым сейчас управляет крестовина.
+func _focus_cursor_slot() -> void:
 	if gamepad_slot_index < 0 or gamepad_slot_index >= slots.size():
 		return
 	slots[gamepad_slot_index].grab_focus()
-	selected_slot_index = gamepad_slot_index
+
+
+# Геймпад в открытом инвентаре: крестовина, A и B. Возвращает true, если событие
+# использовано. Левый стик не двигает выбор: его события гасятся, чтобы встроенная
+# навигация фокуса Control не реагировала на ui_left/ui_right/ui_up/ui_down со стика.
+# Движение персонажа читает стик через Input, поэтому на него это не влияет.
+# Select обрабатывается как Esc (действие ui_cancel), см. handle_cancel().
+func _handle_gamepad_input(event: InputEvent) -> bool:
+	var motion_event := event as InputEventJoypadMotion
+	if motion_event != null:
+		return motion_event.axis == JOY_AXIS_LEFT_X or motion_event.axis == JOY_AXIS_LEFT_Y
+
+	var button_event := event as InputEventJoypadButton
+	if button_event == null or not button_event.pressed:
+		return false
+
+	match button_event.button_index:
+		JOY_BUTTON_DPAD_UP:
+			_gamepad_move(Vector2i.UP)
+		JOY_BUTTON_DPAD_DOWN:
+			_gamepad_move(Vector2i.DOWN)
+		JOY_BUTTON_DPAD_LEFT:
+			_gamepad_move(Vector2i.LEFT)
+		JOY_BUTTON_DPAD_RIGHT:
+			_gamepad_move(Vector2i.RIGHT)
+		JOY_BUTTON_A:
+			_gamepad_accept()
+		JOY_BUTTON_B:
+			_gamepad_back()
+		_:
+			return false
+
+	return true
+
+
+# Крестовина: по слотам сетки или, если открыто меню действий, по его пунктам.
+func _gamepad_move(direction: Vector2i) -> void:
+	if _menu_has_focus():
+		var items := action_menu.get_children()
+		var current := items.find(get_viewport().gui_get_focus_owner())
+		var target := clampi(current + direction.y, 0, items.size() - 1)
+		(items[target] as Control).grab_focus()
+		return
+
+	gamepad_slot_index = _next_slot_index(gamepad_slot_index, direction)
+	_focus_cursor_slot()
+
+
+# Соседний слот в сетке. На краях выбор остаётся на месте, без перехода на другую строку.
+func _next_slot_index(index: int, direction: Vector2i) -> int:
+	var column_count := maxi(columns, 1)
+	var target_column := index % column_count + direction.x
+	var target := index + direction.x + direction.y * column_count
+	if target_column < 0 or target_column >= column_count:
+		return index
+	if target < 0 or target >= slots.size():
+		return index
+	return target
+
+
+# A: подтверждает сфокусированный пункт меню, иначе выбирает слот и открывает меню.
+func _gamepad_accept() -> void:
+	if _menu_has_focus():
+		(get_viewport().gui_get_focus_owner() as Button).pressed.emit()
+	else:
+		_on_slot_pressed(gamepad_slot_index)
+
+
+# B: закрывает меню действий, а если оно закрыто — сам инвентарь.
+func _gamepad_back() -> void:
+	if action_menu.visible:
+		_hide_action_menu()
+		_focus_cursor_slot()
+	else:
+		hide()
+
+
+# Esc и Select (оба — действие ui_cancel) закрывают открытый инвентарь.
+# Возвращает true, если нажатие использовано, чтобы main.gd не вышел в меню.
+func handle_cancel() -> bool:
+	if not visible:
+		return false
+	hide()
+	return true
+
+
+# Находится ли фокус геймпада внутри открытого меню действий.
+func _menu_has_focus() -> bool:
+	if not action_menu.visible:
+		return false
+	var focused := get_viewport().gui_get_focus_owner()
+	return focused is Button and action_menu.is_ancestor_of(focused)
 
 
 # Создаёт ячейки инвентаря.
@@ -218,10 +301,18 @@ func _is_over_inventory_ui(viewport_position: Vector2) -> bool:
 
 # ПКМ по Кирчику открывает подсказки, если в инвентаре есть торт.
 func _input(event: InputEvent) -> void:
+	# Геймпад в открытом инвентаре. Событие поглощается, чтобы встроенная
+	# навигация фокуса не обработала его второй раз.
+	if visible and _handle_gamepad_input(event):
+		get_viewport().set_input_as_handled()
+		return
+
 	# Close the inventory on general input while preserving clicks on its UI.
 	if visible:
 		if event is InputEventKey and event.pressed and not event.echo:
-			if not InputMap.event_is_action(event, "inventory_toggle"):
+			# Esc закрывает инвентарь через handle_cancel(), как и Select.
+			if not InputMap.event_is_action(event, "inventory_toggle") \
+					and not InputMap.event_is_action(event, "ui_cancel"):
 				hide()
 				_hide_action_menu()
 				_set_player_cake_prompts_open(false)
@@ -361,6 +452,7 @@ func _drop_inventory_cake_from_player_prompt() -> void:
 
 # A/Enter на сфокусированной ячейке открывает меню действий предмета.
 func _on_slot_pressed(slot_index: int) -> void:
+	gamepad_slot_index = slot_index
 	_on_slot_item_hovered(slot_index)
 	# После A переводим фокус на первое действие предмета.
 	if action_menu.visible and action_menu.get_child_count() > 0:
@@ -505,6 +597,11 @@ func _consume_one_from_slot(slot: Button) -> void:
 
 	_save_state()
 	_hide_action_menu()
+
+	# Меню закрылось вместе с сфокусированной кнопкой: возвращаем фокус на слот.
+	if visible:
+		gamepad_slot_index = slot.slot_index
+		_focus_cursor_slot()
 
 
 # Проверяет, поместится ли предмет в инвентарь.
