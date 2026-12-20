@@ -23,10 +23,10 @@ var zoom_timer: float = 0.0
 
 
 func _input(event: InputEvent) -> void:
-	# Колёсико мыши вверх временно приближает камеру.
+	# Колёсико мыши вверх временно приближает камеру к точке под курсором.
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom = temporary_zoom
+			set_zoom_at_mouse(temporary_zoom)
 			zoom_timer = zoom_duration
 
 
@@ -51,7 +51,25 @@ func _process(delta: float) -> void:
 	if zoom_timer > 0.0:
 		zoom_timer -= delta
 	else:
-		zoom = zoom.lerp(default_zoom, delta * zoom_return_speed)
+		# Возвращаем масштаб относительно точки под курсором,
+		# чтобы эта точка не уезжала по экрану при изменении зума.
+		var next_zoom := zoom.lerp(default_zoom, delta * zoom_return_speed)
+		set_zoom_at_mouse(next_zoom)
+
 		# Фиксируем исходный масштаб, когда камера уже почти вернулась.
 		if zoom.distance_to(default_zoom) < 0.01:
-			zoom = default_zoom
+			set_zoom_at_mouse(default_zoom)
+
+
+func set_zoom_at_mouse(new_zoom: Vector2) -> void:
+	# Запоминаем мировую точку, на которую указывает мышь до изменения масштаба.
+	var mouse_world_before := get_global_mouse_position()
+
+	# Меняем масштаб камеры.
+	zoom = new_zoom
+
+	# После изменения масштаба курсор соответствует другой мировой точке.
+	var mouse_world_after := get_global_mouse_position()
+
+	# Сдвигаем камеру на разницу, чтобы исходная точка осталась под курсором.
+	global_position += mouse_world_before - mouse_world_after
