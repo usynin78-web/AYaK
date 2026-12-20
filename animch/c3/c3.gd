@@ -45,8 +45,10 @@ func _input(event: InputEvent) -> void:
 	if event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
 		return
 
-	var mouse_world: Vector2 = get_global_mouse_position()
-	if not _is_mouse_over_player_sprite(mouse_world):
+	# event.position задана в координатах окна/viewport.
+	# Переводим её прямо в локальные координаты каждого Sprite2D через canvas transform,
+	# учитывая камеру и масштаб, вместо get_global_mouse_position().
+	if not _is_mouse_over_player_sprite(event.position):
 		return
 
 	var inventory: Node = get_tree().get_first_node_in_group("inventory")
@@ -56,7 +58,7 @@ func _input(event: InputEvent) -> void:
 
 
 # Проверяет попадание мыши в текущий видимый рисунок Кира.
-func _is_mouse_over_player_sprite(mouse_world: Vector2) -> bool:
+func _is_mouse_over_player_sprite(mouse_viewport: Vector2) -> bool:
 	var player_sprites: Array[Sprite2D] = [
 		sprite_front,
 		sprite_back,
@@ -67,7 +69,8 @@ func _is_mouse_over_player_sprite(mouse_world: Vector2) -> bool:
 	for player_sprite in player_sprites:
 		if not player_sprite.visible or player_sprite.texture == null:
 			continue
-		if player_sprite.get_rect().has_point(player_sprite.to_local(mouse_world)):
+		var sprite_local_mouse: Vector2 = player_sprite.get_global_transform_with_canvas().affine_inverse() * mouse_viewport
+		if player_sprite.get_rect().has_point(sprite_local_mouse):
 			return true
 
 	return false
