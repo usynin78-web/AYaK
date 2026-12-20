@@ -13,6 +13,9 @@ func _ready() -> void:
 	player_health.health_amount_changed.connect(_on_health_amount_changed)
 	player_health.died.connect(_on_player_died)
 
+	# Восстанавливаем торты, выброшенные в предыдущие игровые дни.
+	CheckpointManager.restore_dropped_cakes(self)
+
 
 func _process(_delta: float) -> void:
 	# Ловим ESC через InputMap (ui_cancel).
