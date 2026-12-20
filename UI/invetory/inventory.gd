@@ -116,20 +116,6 @@ func _hide_action_menu() -> void:
 	selected_slot_index = -1
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not action_menu.visible or selected_slot_index < 0:
-		return
-
-	# E — съесть торт, F — выбросить его в игровой мир.
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E:
-			_eat_inventory_cake()
-			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_F:
-			_drop_inventory_cake()
-			get_viewport().set_input_as_handled()
-
-
 # Съедает один торт из выбранной ячейки, восстанавливая HP и мотивацию.
 func _eat_inventory_cake() -> void:
 	var slot: Button = _get_selected_slot()
