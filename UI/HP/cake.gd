@@ -135,16 +135,6 @@ func _remove_cake() -> void:
 	_get_pickup_root().queue_free()
 
 
-# Гравитация выброшенного торта: падает вниз и останавливается на полу.
-func _physics_process(delta: float) -> void:
-	var cake_body := _get_pickup_root() as CharacterBody2D
-	if cake_body == null or not cake_body.is_in_group("dropped_cake"):
-		return
-
-	cake_body.velocity.y += 980.0 * delta
-	cake_body.move_and_slide()
-
-
 # Создаёт экранные подсказки в стиле чекпоинта.
 func _create_prompts() -> void:
 	prompt_layer = CanvasLayer.new()
