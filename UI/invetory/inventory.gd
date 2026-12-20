@@ -118,7 +118,7 @@ func _create_player_cake_prompts() -> void:
 	player_cake_prompts.z_index = 120
 	# Inventory is hidden by default. Keep the world prompt as a sibling of
 	# Inventory under the visible UI CanvasLayer so it can render independently.
-	get_parent().add_child(player_cake_prompts)
+	get_parent().add_child.call_deferred(player_cake_prompts)
 
 	var eat_label := Label.new()
 	eat_label.text = "(E) Съесть"
