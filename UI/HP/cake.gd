@@ -40,7 +40,7 @@ func _ready() -> void:
 	_create_prompts()
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
-	input_event.connect(_on_cake_input_event))
+	input_event.connect(_on_cake_input_event)
 
 
 func _process(_delta: float) -> void:
