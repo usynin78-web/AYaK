@@ -36,6 +36,9 @@ const Q_TEXTURE: Texture2D = preload(
 const F_TEXTURE: Texture2D = preload(
 	"res://Gameplay object button/Mob.V/F.png"
 )
+const I_TEXTURE: Texture2D = preload(
+	"res://Gameplay object button/Mob.V/I.png"
+)
 
 const JOYSTICK_BASE_TEXTURE: Texture2D = preload(
 	"res://Gameplay object button/Mob.V/Joystick1.png"
@@ -87,6 +90,12 @@ const BUTTONS := [
 		"action": &"drop_inventory_item",
 		"hold": false,
 		"texture": F_TEXTURE
+	},
+	{
+		"id": "inventory",
+		"action": &"inventory_toggle",
+		"hold": false,
+		"texture": I_TEXTURE
 	},
 ]
 
@@ -340,6 +349,13 @@ func _button_center(id: String) -> Vector2:
 			return Vector2(
 				viewport_size.x - radius * 0.95,
 				radius * 0.7
+			)
+
+		"inventory":
+			# I размещена слева от Shift, как на присланном скриншоте.
+			return Vector2(
+				viewport_size.x - radius * 4.65,
+				viewport_size.y - radius * 2.7
 			)
 
 		"drop":
