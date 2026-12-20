@@ -147,15 +147,36 @@ func _input(event: InputEvent) -> void:
 	if player == null or not _inventory_has_cake():
 		return
 
-	# event.position находится в координатах viewport, а позиция Кира — в мировых.
-	# Переводим точку клика в мир, учитывая камеру и масштаб сцены.
-	var mouse_world: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
-	# Допускаем клик по всей видимой области спрайта, а не только рядом с точкой origin.
-	var player_shape := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	var click_radius := 140.0
-	if player_shape != null and player_shape.shape is RectangleShape2D:
-		click_radius = maxf(click_radius, player_shape.shape.size.length() * 0.5)
-	if mouse_world.distance_to(player.global_position) <= click_radius:
+	# Берём текущую позицию мыши в координатах игрового мира.
+	# Не используем event.position: у Control она локальная, поэтому камера/UI могли
+	# смещать проверку клика относительно видимого положения Кира.
+	var mouse_world: Vector2 = get_global_mouse_position()
+
+	# Проверяем попадание в физическую форму игрока через Physics2D.
+	# Так клик срабатывает по реальному коллайдеру Кира, а не по условному радиусу.
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = mouse_world
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	query.collision_mask = 0xFFFFFFFF
+	var hits := get_world_2d().direct_space_state.intersect_point(query, 32)
+	var clicked_player := false
+	for hit in hits:
+		var collider: Object = hit.get("collider")
+		if collider == player:
+			clicked_player = true
+			break
+		if collider is Node:
+			var parent := collider as Node
+			while parent != null:
+				if parent == player:
+					clicked_player = true
+					break
+				parent = parent.get_parent()
+		if clicked_player:
+			break
+
+	if clicked_player:
 		player_cake_prompts_open = not player_cake_prompts_open
 		player_cake_prompts.visible = player_cake_prompts_open
 		get_viewport().set_input_as_handled()
