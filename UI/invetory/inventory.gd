@@ -26,6 +26,10 @@ var slots: Array[Button] = []
 var action_menu: VBoxContainer
 var selected_slot_index: int = -1
 
+# Экранные подсказки, которые открываются ПКМ по Кирчику при наличии торта.
+var player_cake_prompts: VBoxContainer
+var player_cake_prompts_open := false
+
 
 func _ready() -> void:
 	# Группа нужна, чтобы предметы в мире могли найти инвентарь.
@@ -35,6 +39,7 @@ func _ready() -> void:
 	grid.columns = columns
 	_create_action_menu()
 	_create_slots()
+	_create_player_cake_prompts()
 
 	if CheckpointManager.has_inventory_state:
 		# Возвращаем предметы, которые были в инвентаре до перезагрузки сцены.
@@ -46,6 +51,19 @@ func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("inventory_toggle"):
 		visible = not visible
 		_hide_action_menu()
+		player_cake_prompts_open = false
+		player_cake_prompts.hide()
+
+	if player_cake_prompts_open:
+		var player := get_tree().get_first_node_in_group("player") as Node2D
+		if player != null:
+			var screen_pos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
+			player_cake_prompts.position = screen_pos + Vector2(-110, -150)
+
+		if Input.is_action_just_pressed("interact"):
+			_eat_inventory_cake_from_player_prompt()
+		elif Input.is_action_just_pressed("drop_item"):
+			_drop_inventory_cake_from_player_prompt()
 
 
 # Создаёт ячейки инвентаря.
@@ -67,15 +85,9 @@ func _create_action_menu() -> void:
 	action_menu.z_index = 100
 	add_child(action_menu)
 
-	# Используем те же изображения клавиш, что и в подсказках взаимодействия с тортом в мире.
-	var eat_button := _create_action_prompt(
-		preload("res://Gameplay object button/Ebutton.svg"),
-		"Съесть"
-	)
-	var drop_button := _create_action_prompt(
-		preload("res://Gameplay object button/Fbutton.svg"),
-		"Выбросить"
-	)
+	# В меню инвентаря оставляем только текст действий, без декоративных картинок клавиш.
+	var eat_button := _create_action_prompt("Съесть")
+	var drop_button := _create_action_prompt("Выбросить")
 	# Теперь действие выбирается кликом по кнопке, а не запоминанием клавиши.
 	eat_button.pressed.connect(_eat_inventory_cake)
 	drop_button.pressed.connect(_drop_inventory_cake)
@@ -85,10 +97,9 @@ func _create_action_menu() -> void:
 
 
 # Собирает строку подсказки из иконки клавиши и текста.
-func _create_action_prompt(icon_texture: Texture2D, action_text: String) -> Button:
+func _create_action_prompt(action_text: String) -> Button:
 	var button := Button.new()
 	button.text = tr(action_text)
-	button.icon = icon_texture
 	button.custom_minimum_size = Vector2(250, 75)
 	button.add_theme_font_override(
 		"font",
@@ -99,6 +110,71 @@ func _create_action_prompt(icon_texture: Texture2D, action_text: String) -> Butt
 
 
 # Наведение на заполненную ячейку показывает меню её действий.
+# Создаёт текстовые подсказки для действий с тортом рядом с Киром.
+func _create_player_cake_prompts() -> void:
+	player_cake_prompts = VBoxContainer.new()
+	player_cake_prompts.name = "PlayerCakePrompts"
+	player_cake_prompts.add_theme_constant_override("separation", 4)
+	player_cake_prompts.z_index = 120
+	add_child(player_cake_prompts)
+
+	var eat_label := Label.new()
+	eat_label.text = "(E) Съесть"
+	eat_label.add_theme_font_size_override("font_size", 32)
+	player_cake_prompts.add_child(eat_label)
+
+	var drop_label := Label.new()
+	drop_label.text = "(F) Выбросить"
+	drop_label.add_theme_font_size_override("font_size", 32)
+	player_cake_prompts.add_child(drop_label)
+
+	player_cake_prompts.hide()
+
+
+# ПКМ по Кирчику открывает подсказки, если в инвентаре есть торт.
+func _input(event: InputEvent) -> void:
+	if visible or event is not InputEventMouseButton:
+		return
+	if event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
+		return
+
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null or not _inventory_has_cake():
+		return
+
+	var mouse_world: Vector2 = get_global_mouse_position()
+	# Проверяем клик в небольшой области вокруг игрока, а не по любому месту экрана.
+	if mouse_world.distance_to(player.global_position) <= 90.0:
+		player_cake_prompts_open = not player_cake_prompts_open
+		player_cake_prompts.visible = player_cake_prompts_open
+		get_viewport().set_input_as_handled()
+
+
+func _inventory_has_cake() -> bool:
+	for slot in slots:
+		if slot.item != null and slot.item.item_id == "cake":
+			return true
+	return false
+
+
+# Находит ячейку с тортом для действия из подсказок возле игрока.
+func _get_cake_slot() -> Button:
+	for slot in slots:
+		if slot.item != null and slot.item.item_id == "cake":
+			return slot
+	return null
+
+
+func _eat_inventory_cake_from_player_prompt() -> void:
+	selected_slot_index = _get_cake_slot().slot_index if _get_cake_slot() != null else -1
+	_eat_inventory_cake()
+
+
+func _drop_inventory_cake_from_player_prompt() -> void:
+	selected_slot_index = _get_cake_slot().slot_index if _get_cake_slot() != null else -1
+	_drop_inventory_cake()
+
+
 func _on_slot_item_hovered(slot_index: int) -> void:
 	if slot_index < 0 or slot_index >= slots.size() or slots[slot_index].item == null:
 		_hide_action_menu()
