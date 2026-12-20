@@ -78,6 +78,7 @@ func _create_action_menu() -> void:
 	)
 	action_menu.add_child(eat_prompt)
 	action_menu.add_child(drop_prompt)
+	action_menu.hide()
 
 
 # Собирает строку подсказки из иконки клавиши и текста.
@@ -102,8 +103,6 @@ func _create_action_prompt(icon_texture: Texture2D, action_text: String) -> HBox
 	row.add_child(label)
 
 	return row
-
-	action_menu.hide()
 
 
 # Правый клик по ячейке открывает меню её действий.
