@@ -123,6 +123,11 @@ func _pick_up_to_inventory() -> void:
 func _remove_cake() -> void:
 	_is_used = true
 	CheckpointManager.removed_objects[unique_id] = true
+
+	# Если торт был выброшен из инвентаря, убираем его позицию из сохранения.
+	if _get_pickup_root().is_in_group("dropped_cake"):
+		CheckpointManager.unregister_dropped_cake(_get_pickup_root().global_position)
+
 	_get_pickup_root().queue_free()
 
 
