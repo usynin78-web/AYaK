@@ -18,13 +18,6 @@ func _ready() -> void:
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	focus_mode = Control.FOCUS_NONE
-
-
-func _ready() -> void:
-	custom_minimum_size = Vector2(250, 250)
-	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	focus_mode = Control.FOCUS_NONE
 	# При наведении сообщаем инвентарю, какая ячейка выбрана.
 	mouse_entered.connect(_on_mouse_entered)
 
