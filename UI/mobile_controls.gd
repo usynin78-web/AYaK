@@ -260,10 +260,12 @@ func _joystick_radius() -> float:
 
 func _joystick_center() -> Vector2:
 	var radius := _joystick_radius()
+	var viewport_size := get_viewport_rect().size
 
+	# Отступы от краёв увеличены: стик находится ближе к центру экрана.
 	return Vector2(
-		radius * 1.35,
-		get_viewport_rect().size.y - radius * 1.35
+		radius * 2.15,
+		viewport_size.y - radius * 2.15
 	)
 
 
@@ -281,26 +283,26 @@ func _button_center(id: String) -> Vector2:
 	match id:
 		"attack":
 			return Vector2(
-				viewport_size.x - radius * 1.2,
-				viewport_size.y - radius * 1.35
+				viewport_size.x - radius * 2.0,
+				viewport_size.y - radius * 2.0
 			)
 
 		"shift":
 			return Vector2(
-				viewport_size.x - radius * 2.75,
-				viewport_size.y - radius * 0.95
+				viewport_size.x - radius * 3.55,
+				viewport_size.y - radius * 1.65
 			)
 
 		"interact":
 			return Vector2(
-				viewport_size.x - radius * 1.15,
-				viewport_size.y - radius * 2.85
+				viewport_size.x - radius * 2.0,
+				viewport_size.y - radius * 3.55
 			)
 
 		"cancel":
 			return Vector2(
-				viewport_size.x - radius * 0.85,
-				radius * 0.85
+				viewport_size.x - radius * 1.75,
+				radius * 1.75
 			)
 
 	return Vector2.ZERO
