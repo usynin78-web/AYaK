@@ -20,6 +20,13 @@ var attack_timer: float = 0.0
 
 
 func _ready() -> void:
+	# Резервная регистрация R2, если InputMap не загрузился из настроек проекта.
+	if not InputMap.has_action("player_item_prompts"):
+		InputMap.add_action("player_item_prompts", 0.2)
+		var r2_event := InputEventJoypadMotion.new()
+		r2_event.axis = JOY_AXIS_TRIGGER_RIGHT
+		r2_event.axis_value = 1.0
+		InputMap.action_add_event("player_item_prompts", r2_event)
 	# Загружаем сохранённую позицию Кира.
 	global_position = CheckpointManager.get_spawn_position(global_position)
 
@@ -90,7 +97,7 @@ func _physics_process(delta: float) -> void:
 		attack_timer -= delta
 
 	# R3 заменяет ПКМ по Кирчику: открывает контекстные подсказки предметов.
-	if Input.is_action_just_pressed("player_item_prompts"):
+	if InputMap.has_action("player_item_prompts") and Input.is_action_just_pressed("player_item_prompts"):
 		var inventory: Node = get_tree().get_first_node_in_group("inventory")
 		if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
 			inventory.toggle_player_cake_prompts()
