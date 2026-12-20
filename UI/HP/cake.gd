@@ -73,7 +73,7 @@ func _on_cake_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		if player_inside and not _is_used:
 			action_menu_open = not action_menu_open
-			accept_event()
+			get_viewport().set_input_as_handled()
 
 
 func _on_body_entered(body: Node2D) -> void:
