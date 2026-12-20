@@ -29,9 +29,11 @@ var pickup_prompt: Control
 func _ready() -> void:
 	unique_id = str(_get_pickup_root().get_path())
 
-	if CheckpointManager.removed_objects.has(unique_id):
-		_get_pickup_root().queue_free()
-		return
+	# Выброшенные торты не должны наследовать отметку удаления обычного объекта.
+	if not _get_pickup_root().is_in_group("dropped_cake"):
+		if CheckpointManager.removed_objects.has(unique_id):
+			_get_pickup_root().queue_free()
+			return
 
 	_create_prompts()
 	body_entered.connect(_on_body_entered)
@@ -122,13 +124,25 @@ func _pick_up_to_inventory() -> void:
 # Сохраняет факт использования и удаляет торт из сцены.
 func _remove_cake() -> void:
 	_is_used = true
-	CheckpointManager.removed_objects[unique_id] = true
 
-	# Если торт был выброшен из инвентаря, убираем его позицию из сохранения.
+	# Выброшенный торт удаляем из списка предметов мира, но не записываем
+	# общий путь сцены в removed_objects: иначе новый выброшенный торт пропадёт.
 	if _get_pickup_root().is_in_group("dropped_cake"):
 		CheckpointManager.unregister_dropped_cake(_get_pickup_root().global_position)
+	else:
+		CheckpointManager.removed_objects[unique_id] = true
 
 	_get_pickup_root().queue_free()
+
+
+# Гравитация выброшенного торта: падает вниз и останавливается на полу.
+func _physics_process(delta: float) -> void:
+	var cake_body := _get_pickup_root() as CharacterBody2D
+	if cake_body == null or not cake_body.is_in_group("dropped_cake"):
+		return
+
+	cake_body.velocity.y += 980.0 * delta
+	cake_body.move_and_slide()
 
 
 # Создаёт экранные подсказки в стиле чекпоинта.
