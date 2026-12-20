@@ -57,12 +57,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# Проверяет попадание мыши в текущий видимый рисунок Кира.
+# Проверяет попадание мыши в непрозрачный пиксель текущего видимого спрайта.
 func _is_mouse_over_player_sprite(mouse_viewport: Vector2) -> bool:
-	# Mouse position is in viewport coordinates. Convert it to world canvas
-	# coordinates first, accounting for Camera2D and the canvas transform.
-	var mouse_world: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * mouse_viewport
-
 	var player_sprites: Array[Sprite2D] = [
 		sprite_front,
 		sprite_back,
@@ -71,28 +67,14 @@ func _is_mouse_over_player_sprite(mouse_viewport: Vector2) -> bool:
 	]
 
 	for player_sprite in player_sprites:
-		if not player_sprite.visible or player_sprite.texture == null:
+		if not player_sprite.is_visible_in_tree() or player_sprite.texture == null:
 			continue
 
-		# Convert to sprite-local coordinates, including sprite scale and transform.
-		var local_mouse: Vector2 = player_sprite.to_local(mouse_world)
-		var sprite_rect: Rect2 = player_sprite.get_rect()
-		if not sprite_rect.has_point(local_mouse):
-			continue
-
-		# Rect checks include transparent texture margins. Test clicked pixel alpha.
-		var texture_image: Image = player_sprite.texture.get_image()
-		if texture_image == null or texture_image.is_empty():
-			continue
-
-		var pixel_position: Vector2 = local_mouse - sprite_rect.position
-		var texture_size: Vector2 = Vector2(texture_image.get_size())
-		if sprite_rect.size.x <= 0.0 or sprite_rect.size.y <= 0.0:
-			continue
-
-		var pixel_x: int = clampi(int(pixel_position.x / sprite_rect.size.x * texture_size.x), 0, texture_image.get_width() - 1)
-		var pixel_y: int = clampi(int(pixel_position.y / sprite_rect.size.y * texture_size.y), 0, texture_image.get_height() - 1)
-		if texture_image.get_pixel(pixel_x, pixel_y).a > 0.1:
+		# InputEventMouseButton.position — viewport coordinates.
+		# This inverse maps viewport coordinates directly into this Sprite2D's
+		# local coordinates, including camera, canvas, and node transforms.
+		var local_mouse: Vector2 = player_sprite.get_global_transform_with_canvas().affine_inverse() * mouse_viewport
+		if player_sprite.get_rect().has_point(local_mouse) and player_sprite.is_pixel_opaque(local_mouse):
 			return true
 
 	return false
