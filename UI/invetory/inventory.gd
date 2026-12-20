@@ -167,6 +167,21 @@ func _create_player_cake_prompt(icon_texture: Texture2D, action_text: String) ->
 
 # ПКМ по Кирчику открывает подсказки, если в инвентаре есть торт.
 func _input(event: InputEvent) -> void:
+	# Keep the inventory toggle as an explicit close key. Other keyboard presses
+	# also close the panel; clicks inside it remain available to its controls.
+	if visible:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if not InputMap.event_is_action(event, "inventory_toggle"):
+				hide()
+				_hide_action_menu()
+				_set_player_cake_prompts_open(false)
+		elif event is InputEventMouseButton and event.pressed:
+			if not get_global_rect().has_point(event.position) and not get_viewport().gui_is_dragging():
+				hide()
+				_hide_action_menu()
+				_set_player_cake_prompts_open(false)
+
+func _input(event: InputEvent) -> void:
 	# Пока подсказки возле игрока открыты, E съедает торт, F выбрасывает.
 	if player_cake_prompts_open and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
