@@ -325,9 +325,10 @@ func _button_center(id: String) -> Vector2:
 			)
 
 		"shift":
+			# Сдвигаем кнопку дальше от стика и немного выше.
 			return Vector2(
-				viewport_size.x - radius * 3.55,
-				viewport_size.y - radius * 1.3
+				viewport_size.x - radius * 4.25,
+				viewport_size.y - radius * 1.55
 			)
 
 		"interact":
@@ -343,21 +344,23 @@ func _button_center(id: String) -> Vector2:
 			)
 
 		"rmb":
+			# ПКМ располагается выше Q, с запасом от зоны стика.
 			return Vector2(
 				radius * 2.0,
-				viewport_size.y - radius * 5.1
+				viewport_size.y - radius * 6.0
 			)
 
 		"pickup":
 			return Vector2(
 				radius * 2.0,
-				viewport_size.y - radius * 3.8
+				viewport_size.y - radius * 4.5
 			)
 
 		"drop":
+			# F рядом с Shift, но отдельной кнопкой и выше него.
 			return Vector2(
-				viewport_size.x - radius * 3.55,
-				viewport_size.y - radius * 1.3
+				viewport_size.x - radius * 4.25,
+				viewport_size.y - radius * 2.75
 			)
 
 	return Vector2.ZERO
