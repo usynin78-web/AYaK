@@ -183,12 +183,16 @@ func _drop_inventory_cake() -> void:
 	if cake_shape_node != null and cake_shape_node.shape != null:
 		var query := PhysicsShapeQueryParameters2D.new()
 		query.shape = cake_shape_node.shape
-		query.collision_mask = 3
+		# Проверяем те же слои, с которыми сталкивается физическое тело торта.
+		query.collision_mask = cake.collision_mask
 		query.exclude = [player.get_rid()]
 		for offset in offsets:
-			query.transform = Transform2D(0.0, player.global_position + offset)
+			var candidate_position: Vector2 = player.global_position + offset
+			cake.global_position = candidate_position
+			# Учитываем локальные смещение и поворот CollisionShape2D.
+			# Иначе проверяется центр Кира, а не реальная форма торта.
+			query.transform = cake_shape_node.global_transform
 			if space.intersect_shape(query, 1).is_empty():
-				cake.global_position = player.global_position + offset
 				placed = true
 				break
 
