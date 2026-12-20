@@ -17,6 +17,9 @@ var npc_positions: Dictionary = {}
 # Исчезнувшие или уничтоженные объекты.
 var removed_objects: Dictionary = {}
 
+# Позиции выброшенных тортов, которые должны оставаться в мире между днями.
+var dropped_cake_positions: Array[Vector2] = []
+
 # Содержимое инвентаря: [{"slot": int, "item": путь к ресурсу, "count": int}].
 var inventory_items: Array = []
 
@@ -43,6 +46,9 @@ func load_save_data() -> void:
 		return
 
 	removed_objects = config.get_value("world", "removed_objects", {})
+	dropped_cake_positions.clear()
+	for saved_pos in config.get_value("world", "dropped_cake_positions", []):
+		dropped_cake_positions.append(Vector2(saved_pos[0], saved_pos[1]))
 	npc_positions = config.get_value("world", "npc_positions", {})
 
 	# Загружаем содержимое инвентаря.
@@ -167,6 +173,23 @@ func reset_world() -> void:
 	print("Мир сброшен. HP и мотивация не изменены.")
 
 
+# Запоминает позицию выброшенного торта.
+func register_dropped_cake(pos: Vector2) -> void:
+	dropped_cake_positions.append(pos)
+
+
+# Восстанавливает выброшенные торты при загрузке игровой сцены.
+func restore_dropped_cakes(world: Node2D) -> void:
+	var cake_scene: PackedScene = preload("res://UI/HP/cake.tscn")
+	for pos in dropped_cake_positions:
+		var cake := cake_scene.instantiate() as Node2D
+		if cake == null:
+			continue
+		world.add_child(cake)
+		cake.global_position = pos
+		cake.add_to_group("dropped_cake")
+
+
 # Сохраняет позицию, здоровье, мотивацию и текущий день.
 func save_checkpoint(pos: Vector2, hp: int) -> void:
 	last_position = pos
@@ -207,6 +230,10 @@ func save_checkpoint(pos: Vector2, hp: int) -> void:
 
 	# Сохраняем данные мира.
 	config.set_value("world", "removed_objects", removed_objects)
+	var saved_cakes: Array = []
+	for cake_pos in dropped_cake_positions:
+		saved_cakes.append([cake_pos.x, cake_pos.y])
+	config.set_value("world", "dropped_cake_positions", saved_cakes)
 	config.set_value("world", "npc_positions", npc_positions)
 
 	# Сохраняем содержимое инвентаря.
@@ -332,6 +359,7 @@ func clear_save() -> void:
 	has_checkpoint = false
 
 	removed_objects.clear()
+	dropped_cake_positions.clear()
 	npc_positions.clear()
 
 	inventory_items.clear()
