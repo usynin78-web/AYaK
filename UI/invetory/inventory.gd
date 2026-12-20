@@ -60,11 +60,6 @@ func _process(_delta: float) -> void:
 			var screen_pos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
 			player_cake_prompts.position = screen_pos + Vector2(-110, -150)
 
-		if Input.is_action_just_pressed("interact"):
-			_eat_inventory_cake_from_player_prompt()
-		elif Input.is_action_just_pressed("drop_item"):
-			_drop_inventory_cake_from_player_prompt()
-
 
 # Создаёт ячейки инвентаря.
 func _create_slots() -> void:
@@ -133,6 +128,16 @@ func _create_player_cake_prompts() -> void:
 
 # ПКМ по Кирчику открывает подсказки, если в инвентаре есть торт.
 func _input(event: InputEvent) -> void:
+	# Пока подсказки возле игрока открыты, E съедает торт, F выбрасывает.
+	if player_cake_prompts_open and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_E:
+			_eat_inventory_cake_from_player_prompt()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_F:
+			_drop_inventory_cake_from_player_prompt()
+			get_viewport().set_input_as_handled()
+		return
+
 	if visible or event is not InputEventMouseButton:
 		return
 	if event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
