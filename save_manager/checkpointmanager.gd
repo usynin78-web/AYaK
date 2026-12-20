@@ -17,6 +17,15 @@ var npc_positions: Dictionary = {}
 # Исчезнувшие или уничтоженные объекты.
 var removed_objects: Dictionary = {}
 
+# Позиции выброшенных тортов, которые должны оставаться в мире между днями.
+var dropped_cake_positions: Array[Vector2] = []
+
+# Содержимое инвентаря: [{"slot": int, "item": путь к ресурсу, "count": int}].
+var inventory_items: Array = []
+
+# true, если инвентарь уже заполнялся и его состояние нужно восстанавливать.
+var has_inventory_state: bool = false
+
 # Исходные позиции Кира и NPC.
 var initial_player_position: Vector2 = Vector2.ZERO
 var initial_npc_positions: Dictionary = {}
@@ -37,7 +46,14 @@ func load_save_data() -> void:
 		return
 
 	removed_objects = config.get_value("world", "removed_objects", {})
+	dropped_cake_positions.clear()
+	for saved_pos in config.get_value("world", "dropped_cake_positions", []):
+		dropped_cake_positions.append(Vector2(saved_pos[0], saved_pos[1]))
 	npc_positions = config.get_value("world", "npc_positions", {})
+
+	# Загружаем содержимое инвентаря.
+	has_inventory_state = config.has_section_key("world", "inventory_items")
+	inventory_items = config.get_value("world", "inventory_items", [])
 
 	# Загружаем исходные позиции, если они уже сохранены.
 	initial_npc_positions = config.get_value(
@@ -157,6 +173,33 @@ func reset_world() -> void:
 	print("Мир сброшен. HP и мотивация не изменены.")
 
 
+# Запоминает позицию выброшенного торта.
+func register_dropped_cake(pos: Vector2) -> void:
+	dropped_cake_positions.append(pos)
+
+
+# Удаляет запись о торте, который игрок съел или подобрал.
+func unregister_dropped_cake(pos: Vector2) -> void:
+	for i in range(dropped_cake_positions.size() - 1, -1, -1):
+		if dropped_cake_positions[i].distance_to(pos) < 2.0:
+			dropped_cake_positions.remove_at(i)
+			return
+
+
+# Восстанавливает выброшенные торты при загрузке игровой сцены.
+func restore_dropped_cakes(world: Node2D) -> void:
+	var cake_scene: PackedScene = preload("res://UI/HP/cake.tscn")
+	for pos in dropped_cake_positions:
+		var cake := cake_scene.instantiate() as Node2D
+		if cake == null:
+			continue
+		# Назначаем группу до добавления в дерево, чтобы cake.gd распознал
+		# восстановленный предмет уже во время _ready().
+		cake.add_to_group("dropped_cake")
+		world.add_child(cake)
+		cake.global_position = pos
+
+
 # Сохраняет позицию, здоровье, мотивацию и текущий день.
 func save_checkpoint(pos: Vector2, hp: int) -> void:
 	last_position = pos
@@ -197,7 +240,15 @@ func save_checkpoint(pos: Vector2, hp: int) -> void:
 
 	# Сохраняем данные мира.
 	config.set_value("world", "removed_objects", removed_objects)
+	var saved_cakes: Array = []
+	for cake_pos in dropped_cake_positions:
+		saved_cakes.append([cake_pos.x, cake_pos.y])
+	config.set_value("world", "dropped_cake_positions", saved_cakes)
 	config.set_value("world", "npc_positions", npc_positions)
+
+	# Сохраняем содержимое инвентаря.
+	if has_inventory_state:
+		config.set_value("world", "inventory_items", inventory_items)
 
 	# Не забываем сохранить исходные позиции.
 	config.set_value(
@@ -318,7 +369,11 @@ func clear_save() -> void:
 	has_checkpoint = false
 
 	removed_objects.clear()
+	dropped_cake_positions.clear()
 	npc_positions.clear()
+
+	inventory_items.clear()
+	has_inventory_state = false
 
 	initial_npc_positions.clear()
 	initial_player_position = Vector2.ZERO

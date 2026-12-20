@@ -11,7 +11,9 @@ height = 97.80851
 radius = 32.00561
 height = 91.99428
 
-[node name="cake" type="CharacterBody2D" unique_id=1581965341 groups=["hp"]]
+[node name="cake" type="StaticBody2D" unique_id=1581965341 groups=["hp"]]
+collision_layer = 1
+collision_mask = 9
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1673485540]
 texture = ExtResource("1_fnqhu")
@@ -35,4 +37,3 @@ shape = SubResource("CapsuleShape2D_fnqhu")
 [node name="Marker2D" type="Marker2D" parent="." unique_id=1435186068]
 position = Vector2(0, 38)
 
-[connection signal="body_entered" from="Area2D" to="Area2D" method="_on_body_entered"]
