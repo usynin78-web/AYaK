@@ -169,6 +169,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
+	# F на мобильной кнопке вызывает то же выбрасывание предмета из подсказки.
+	if player_cake_prompts_open and Input.is_action_just_pressed("drop_inventory_item"):
+		_drop_inventory_cake_from_player_prompt()
+		get_viewport().set_input_as_handled()
+
 
 
 
