@@ -489,9 +489,20 @@ func _drop_inventory_cake_from_player_prompt() -> void:
 	_drop_inventory_cake()
 
 
-# A/Enter на сфокусированной ячейке открывает меню действий предмета.
+# Нажатие на слот: в режиме переноса выбирает место назначения,
+# иначе открывает меню действий предмета (мышь, клавиатура или A геймпада).
 func _on_slot_pressed(slot_index: int) -> void:
 	gamepad_slot_index = slot_index
+
+	if move_source_index >= 0:
+		var from_index := move_source_index
+		_cancel_gamepad_move()
+		move_item(from_index, slot_index)
+		_hide_action_menu()
+		gamepad_slot_index = slot_index
+		_focus_cursor_slot()
+		return
+
 	_on_slot_item_hovered(slot_index)
 	# После A переводим фокус на первое действие предмета.
 	if action_menu.visible and action_menu.get_child_count() > 0:
