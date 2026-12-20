@@ -301,7 +301,7 @@ func _button_center(id: String) -> Vector2:
 
 		"cancel":
 			return Vector2(
-				viewport_size.x - radius * 2.8,
+				viewport_size.x - radius * 1.2,
 				radius * 2.8
 			)
 
