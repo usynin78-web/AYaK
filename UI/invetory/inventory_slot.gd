@@ -29,6 +29,7 @@ var reserved_item: ItemData = null
 # Яркий прямоугольник предмета на несколько ячеек и рамка выделения / «призрака».
 var _item_rect: Panel
 var _item_label: Label
+var _item_icon: TextureRect
 var _frame: Panel
 
 
@@ -50,6 +51,13 @@ func _create_overlays() -> void:
 	_item_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_item_rect.hide()
 	add_child(_item_rect)
+
+	_item_icon = TextureRect.new()
+	_item_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_item_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_item_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_item_icon.hide()
+	_item_rect.add_child(_item_icon)
 
 	_item_label = Label.new()
 	_item_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -186,18 +194,27 @@ func _refresh_slot() -> void:
 	var cells := item.get_cells()
 	if cells == Vector2i.ONE:
 		# Обычный предмет 1×1 выглядит как раньше, но его иконка чуть наклонена и смещена.
-		_item_rect.hide()
-		icon = item.icon
+		# Рисуем иконку отдельным дочерним элементом, чтобы наклонять её,
+		# не вращая сам слот и не вмешиваясь в позиционирование GridContainer.
+		icon = null
 		text = str(item_count) if item.stackable and item_count > 1 else ""
-		# Встроенная иконка Button не умеет вращаться, поэтому наклон применяется
-		# к самому слоту с предметом очень слабо, а рамка выделения остаётся ровной.
-		pivot_offset = size / 2.0
-		position += _item_visual_offset
-		rotation = _item_visual_rotation
+		_item_rect.position = _item_visual_offset
+		_item_rect.size = custom_minimum_size
+		_item_rect.rotation = _item_visual_rotation
+		_item_rect.modulate = Color.WHITE
+		_item_rect.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		_item_icon.texture = item.icon
+		_item_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_item_icon.show()
+		_item_label.hide()
+		_item_rect.show()
 	else:
 		# Предмет на несколько ячеек — один яркий прямоугольник на всю его площадь.
 		icon = null
 		text = ""
+		_item_icon.hide()
+		_item_label.show()
+		_item_rect.modulate = Color.WHITE
 		_show_item_rect(cells)
 	_update_z()
 
@@ -212,6 +229,7 @@ func _show_item_rect(cells: Vector2i) -> void:
 	_item_rect.position = _item_visual_offset
 	_item_rect.size = span_for(cells)
 	_item_rect.rotation = _item_visual_rotation
+	_item_rect.add_theme_stylebox_override("panel", style)
 	var caption := "%s\n%d×%d" % [item.item_name, cells.x, cells.y]
 	if item.stackable and item_count > 1:
 		caption += "\n×%d" % item_count
