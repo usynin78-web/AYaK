@@ -236,6 +236,8 @@ func restore_dropped_cakes(world: Node2D) -> void:
 		if cake == null:
 			continue
 		cake.add_to_group("dropped_cake")
+		if cake is WorldInventoryItem:
+			cake.is_dropped_inventory_item = true
 		world.add_child(cake)
 		cake.global_position = pos
 
