@@ -599,26 +599,24 @@ func _hide_action_menu() -> void:
 
 
 # Съедает один торт из выбранной ячейки, восстанавливая HP и мотивацию.
+# Использует поведение выбранного предмета. Инвентарь не знает, лечит ли он,
+# открывает дверь или делает что-то ещё: это решает его ItemBehavior.
 func _eat_inventory_cake() -> void:
 	var slot: Button = _get_selected_slot()
-	if slot == null or slot.item.item_id != "cake":
+	if slot == null or slot.item == null:
 		return
+
+	var behavior: ItemBehavior = slot.item.behavior
+	if behavior == null:
+		return # У предмета нет действия «использовать».
 
 	var player: Node = get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
 
-	var health: Node = player.get_node_or_null("HealthComponent")
-	if health == null or health.current_health >= health.max_health:
-		return
-
-	health.heal(25)
-
-	var motivation: Node = player.get_node_or_null("MotivationComponent")
-	if motivation != null and motivation.has_method("change_motivation"):
-		motivation.change_motivation(15)
-
-	_consume_one_from_slot(slot)
+	# Поведение сообщает true, если действие удалось. Только тогда расходуем предмет.
+	if behavior.use_item(player, slot.item):
+		_consume_one_from_slot(slot)
 
 
 # Выбрасывает один торт рядом с игроком, создавая объект торта из игровой сцены.
