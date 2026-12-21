@@ -6,6 +6,7 @@ signal item_dropped(from_index: int, to_index: int, grab_index: int)
 # Сигнал наведения на предмет для открытия меню действий.
 signal item_hovered(slot_index: int)
 signal item_drag_started(slot_index: int)
+signal item_double_clicked(origin_index: int)
 
 const DRAG_TYPE := "inventory_slot"
 const DRAG_PREVIEW_SIZE := Vector2(160, 160)
@@ -61,6 +62,15 @@ func _create_overlays() -> void:
 	_frame.hide()
 	add_child(_frame)
 
+
+func _gui_input(event: InputEvent) -> void:
+	# Двойной левый клик по предмету или его резервной клетке запускает поворот.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
+		and event.pressed and event.double_click:
+		var origin := slot_index if item != null else reserved_by
+		if origin >= 0:
+			item_double_clicked.emit(origin)
+			accept_event()
 
 func _on_mouse_entered() -> void:
 	# Резервная ячейка открывает меню предмета целиком, а не своё собственное.
