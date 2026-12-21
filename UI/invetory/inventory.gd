@@ -1065,6 +1065,9 @@ func _rotate_selected_item() -> void:
 	# ItemData — общий Resource. Дублируем его, чтобы поворот экземпляра
 	# в инвентаре не менял базовый .tres и другие предметы этого типа.
 	var rotated_item := item.duplicate() as ItemData
+	# Duplicate Resource может потерять resource_path. Храним путь исходного
+	# .tres в metadata экземпляра, чтобы предмет не пропал из следующего сейва.
+	rotated_item.set_meta("inventory_resource_path", item.get_meta("inventory_resource_path", item.resource_path))
 	rotated_item.slot_size = new_cells
 	_clear_item(origin)
 	_place(origin, rotated_item, count, true)
@@ -1095,12 +1098,17 @@ func sync_inventory_state() -> void:
 func _save_state() -> void:
 	var data: Array = []
 	for slot in slots:
-		if slot.item == null or slot.item.resource_path.is_empty():
+		if slot.item == null:
+			continue
+		# Используем исходный путь, даже если Resource был duplicate() при повороте.
+		var item_path: String = str(slot.item.get_meta("inventory_resource_path", slot.item.resource_path))
+		if item_path.is_empty():
+			push_warning("Не удалось сохранить предмет без пути к ресурсу: %s" % slot.item.item_name)
 			continue
 		var cells: Vector2i = _get_item_cells(slot.slot_index)
 		data.append({
 			"slot": slot.slot_index,
-			"item": slot.item.resource_path,
+			"item": item_path,
 			"count": slot.item_count,
 			"rotated": rotated_origins.has(slot.slot_index),
 			# Сохраняем фактический размер, чтобы не вращать уже повёрнутый ресурс повторно.
@@ -1144,6 +1152,8 @@ func _restore_state() -> void:
 			push_warning("Ресурс не является ItemData: %s" % path)
 			continue
 		var item := source_item.duplicate() as ItemData
+		# Запоминаем исходный ресурс для последующих сохранений и перемещений.
+		item.set_meta("inventory_resource_path", path)
 
 		var rotated: bool = bool(entry.get("rotated", false))
 		# Новые сохранения содержат точные размеры; старые читаем по флагу поворота.
