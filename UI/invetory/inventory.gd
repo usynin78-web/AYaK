@@ -1088,11 +1088,15 @@ func _save_state() -> void:
 	for slot in slots:
 		if slot.item == null or slot.item.resource_path.is_empty():
 			continue
+		var cells: Vector2i = _get_item_cells(slot.slot_index)
 		data.append({
 			"slot": slot.slot_index,
 			"item": slot.item.resource_path,
 			"count": slot.item_count,
-			"rotated": rotated_origins.has(slot.slot_index)
+			"rotated": rotated_origins.has(slot.slot_index),
+			# Сохраняем фактический размер, чтобы не вращать уже повёрнутый ресурс повторно.
+			"cells_x": cells.x,
+			"cells_y": cells.y
 		})
 	CheckpointManager.inventory_items = data
 	CheckpointManager.has_inventory_state = true
@@ -1110,13 +1114,18 @@ func _restore_state() -> void:
 		if not ResourceLoader.exists(path):
 			continue
 
-		var item := load(path) as ItemData
+		# Дублируем Resource: поворот одного предмета не должен менять общий .tres.
+		var item := (load(path) as ItemData).duplicate() as ItemData
 		if item == null:
 			continue
 
 		var rotated: bool = bool(entry.get("rotated", false))
-		if rotated:
-			item.slot_size = Vector2i(item.get_cells().y, item.get_cells().x)
+		# Новые сохранения содержат точные размеры; старые читаем по флагу поворота.
+		if entry.has("cells_x") and entry.has("cells_y"):
+			item.slot_size = Vector2i(int(entry["cells_x"]), int(entry["cells_y"]))
+		elif rotated:
+			var base_cells := item.get_cells()
+			item.slot_size = Vector2i(base_cells.y, base_cells.x)
 
 		if index >= 0 and index < slots.size() and _can_place(item, index):
 			_place(index, item, count, rotated)
