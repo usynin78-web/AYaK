@@ -3,6 +3,8 @@ class_name WorldInventoryItem
 
 # Ресурс предмета, который лежит в мире. Назначается при создании или восстановлении.
 @export var item_data: ItemData
+# Оригинальный путь .tres, сохраняемый даже для повернутой копии ItemData.
+@export var item_resource_path: String = ""
 # True для предмета, выброшенного из инвентаря: он не должен считаться удалённым сюжетным объектом.
 @export var is_dropped_inventory_item: bool = true
 
@@ -58,7 +60,7 @@ func _pick_up() -> void:
 		return
 	if not inventory.add_item(item_data):
 		return
-	CheckpointManager.unregister_dropped_item(item_data.resource_path, global_position)
+	CheckpointManager.unregister_dropped_item(item_resource_path if not item_resource_path.is_empty() else item_data.resource_path, global_position)
 	queue_free()
 
 
