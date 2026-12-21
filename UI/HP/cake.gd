@@ -107,25 +107,15 @@ func _on_body_exited(body: Node2D) -> void:
 		pickup_prompt.visible = false
 
 
-# Съедает торт и восстанавливает показатели персонажа.
+# Передаёт эффект съедения в поведение предмета. Сам мировой объект
+# отвечает только за взаимодействие и удаление после успешного использования.
 func _eat_cake(body: Node2D) -> void:
-	var health_component: Node = _find_health_component(body)
-	var motivation_component: Node = _find_motivation_component(body)
-
-	# По условию действие доступно только при неполном HP.
-	if health_component == null or health_component.current_health >= health_component.max_health:
+	if item_data == null or item_data.behavior == null:
 		return
 
-	var health_before: int = health_component.current_health
-	health_component.heal(heal_amount)
-
-	if motivation_component != null:
-		motivation_component.change_motivation(motivation_heal_amount)
-
-	print("Кир восстановил ", health_component.current_health - health_before, " HP")
-
-	if destroy_after_heal:
-		_remove_cake()
+	if item_data.behavior.use_item(body, item_data):
+		if destroy_after_heal:
+			_remove_cake()
 
 
 # Подбирает торт в инвентарь по Q.
