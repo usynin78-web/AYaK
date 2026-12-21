@@ -7,6 +7,8 @@ class_name WorldInventoryItem
 @export var item_resource_path: String = ""
 # Выброшенный предмет удаляется из списка выброшенных, но не из сюжетных объектов.
 @export var is_dropped_inventory_item: bool = true
+# Постоянный ID сюжетного объекта, не зависящий от NodePath сцены.
+@export var persistent_world_id: String = ""
 
 var player: Node2D
 var player_inside := false
@@ -18,7 +20,7 @@ var use_prompt: Control
 
 func _ready() -> void:
 	add_to_group("world_inventory_item")
-	unique_id = str(get_path())
+	unique_id = persistent_world_id if not persistent_world_id.is_empty() else str(get_path())
 
 	# Не восстанавливаем сюжетный предмет, если он уже был подобран или использован.
 	if not is_dropped_inventory_item and CheckpointManager.removed_objects.has(unique_id):
