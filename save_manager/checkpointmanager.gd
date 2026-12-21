@@ -202,6 +202,12 @@ func restore_dropped_cakes(world: Node2D) -> void:
 
 # Сохраняет позицию, здоровье, мотивацию и текущий день.
 func save_checkpoint(pos: Vector2, hp: int) -> void:
+	# Перед записью чекпоинта забираем актуальную сетку у живого инвентаря.
+	# Это не даёт сохранить старый массив, если UI менялся после предыдущего сохранения.
+	for inventory in get_tree().get_nodes_in_group("inventory"):
+		if is_instance_valid(inventory) and inventory.has_method("sync_inventory_state"):
+			inventory.sync_inventory_state()
+
 	last_position = pos
 	last_health = hp
 
