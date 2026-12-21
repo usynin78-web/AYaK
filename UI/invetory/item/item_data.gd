@@ -14,6 +14,10 @@ class_name ItemData
 # Иконка предмета.
 @export var icon: Texture2D
 
+# Поведение предмета: отдельный Resource со способом его использования.
+# ItemData хранит ссылку, но не выполняет эффект самостоятельно.
+@export var behavior: ItemBehavior
+
 # Можно ли складывать несколько одинаковых предметов.
 @export var stackable: bool = false
 
