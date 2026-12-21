@@ -62,7 +62,7 @@ func _process(_delta: float) -> void:
 		return
 
 	# Подсказки и действия доступны сразу при нахождении рядом с тортом.
-	# E — съесть, Q — подобрать. ПКМ больше не блокирует взаимодействие.
+	# E — использовать, Q — подобрать. ПКМ больше не блокирует взаимодействие.
 	if can_eat and Input.is_action_just_pressed("interact"):
 		_use_world_item(player)
 	elif Input.is_action_just_pressed("pickup_item"):
@@ -105,7 +105,7 @@ func _on_body_exited(body: Node2D) -> void:
 
 # Передаёт действие в ItemBehavior. Мировой объект отвечает за взаимодействие
 # и удаление после успешного использования.
-func _eat_cake(body: Node2D) -> void:
+func _use_world_item(body: Node2D) -> void:
 	if item_data == null or item_data.behavior == null:
 		return
 
@@ -115,7 +115,7 @@ func _eat_cake(body: Node2D) -> void:
 
 
 # Передаёт ItemData предмета в инвентарь.
-func _pick_up_to_inventory() -> void:
+func _pick_up_item_to_inventory() -> void:
 	var inventory := get_tree().get_first_node_in_group("inventory")
 	if inventory == null or item_data == null:
 		return
