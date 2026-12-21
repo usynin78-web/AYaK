@@ -16,6 +16,11 @@ var slot_index: int = -1
 var item: ItemData = null
 var item_count: int = 0
 
+# Небольшая случайная визуальная небрежность предмета.
+# Она не меняет занятые ячейки и реальные координаты сетки.
+var _item_visual_offset := Vector2.ZERO
+var _item_visual_rotation := 0.0
+
 # Резервная ячейка предмета, занимающего несколько ячеек: индекс его исходного слота
 # и сам предмет. Сама резервная ячейка предмета не хранит (item остаётся null).
 var reserved_by: int = -1
@@ -94,6 +99,10 @@ func set_item(new_item: ItemData, amount: int = 1) -> void:
 	item_count = amount
 	reserved_by = -1
 	reserved_item = null
+	# Каждый предмет получает собственный небольшой сдвиг и наклон при размещении.
+	# Случайность только визуальная: сетка по-прежнему хранит точные слоты.
+	_item_visual_offset = Vector2(randf_range(-9.0, 9.0), randf_range(-8.0, 8.0))
+	_item_visual_rotation = randf_range(-0.035, 0.035)
 	_refresh_slot()
 
 
@@ -176,10 +185,15 @@ func _refresh_slot() -> void:
 	tooltip_text = item.item_name
 	var cells := item.get_cells()
 	if cells == Vector2i.ONE:
-		# Обычный предмет 1×1 выглядит как раньше.
+		# Обычный предмет 1×1 выглядит как раньше, но его иконка чуть наклонена и смещена.
 		_item_rect.hide()
 		icon = item.icon
 		text = str(item_count) if item.stackable and item_count > 1 else ""
+		# Встроенная иконка Button не умеет вращаться, поэтому наклон применяется
+		# к самому слоту с предметом очень слабо, а рамка выделения остаётся ровной.
+		pivot_offset = size / 2.0
+		position += _item_visual_offset
+		rotation = _item_visual_rotation
 	else:
 		# Предмет на несколько ячеек — один яркий прямоугольник на всю его площадь.
 		icon = null
@@ -195,8 +209,9 @@ func _show_item_rect(cells: Vector2i) -> void:
 	style.set_border_width_all(6)
 	style.set_corner_radius_all(12)
 	_item_rect.add_theme_stylebox_override("panel", style)
-	_item_rect.position = Vector2.ZERO
+	_item_rect.position = _item_visual_offset
 	_item_rect.size = span_for(cells)
+	_item_rect.rotation = _item_visual_rotation
 	var caption := "%s\n%d×%d" % [item.item_name, cells.x, cells.y]
 	if item.stackable and item_count > 1:
 		caption += "\n×%d" % item_count
