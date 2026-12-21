@@ -36,6 +36,8 @@ var gamepad_slot_index: int = 0
 var move_source_index: int = -1
 # Ячейка, на которой сейчас нарисована рамка «куда ляжет предмет» при переносе.
 var ghost_slot_index: int = -1
+# Поворот хранится отдельно для каждого предмета, а не в общем ItemData resource.
+var rotated_origins: Dictionary = {}
 
 # Экранные подсказки, которые открываются ПКМ по Кирчику при наличии торта.
 var player_cake_prompts: VBoxContainer
@@ -146,6 +148,8 @@ func _handle_gamepad_input(event: InputEvent) -> bool:
 			_gamepad_accept()
 		JOY_BUTTON_B:
 			_gamepad_back()
+		JOY_BUTTON_X:
+			_rotate_selected_item()
 		_:
 			return false
 
@@ -253,7 +257,7 @@ func _update_move_ghost() -> void:
 	var possible: bool = _can_merge(move_source_index, dest) \
 		or _plan_move(move_source_index, gamepad_slot_index) != PLAN_IMPOSSIBLE
 	var color := Color(0.3, 1.0, 0.3) if possible else Color(1.0, 0.3, 0.3)
-	slots[gamepad_slot_index].show_frame(moving.get_cells(), color)
+	slots[gamepad_slot_index].show_frame(_get_item_cells(move_source_index), color)
 	ghost_slot_index = gamepad_slot_index
 
 
@@ -280,6 +284,7 @@ func _create_slots() -> void:
 		slot.item_dropped.connect(_on_slot_item_dropped)
 		slot.item_hovered.connect(_on_slot_item_hovered)
 		slot.item_drag_started.connect(_on_slot_item_drag_started)
+		slot.item_double_clicked.connect(_on_slot_double_clicked)
 		slot.pressed.connect(_on_slot_pressed.bind(i))
 		slots.append(slot)
 
@@ -572,7 +577,7 @@ func _on_slot_item_hovered(slot_index: int) -> void:
 
 	selected_slot_index = origin
 	var slot: Button = slots[origin]
-	var cells: Vector2i = slot.item.get_cells()
+	var cells: Vector2i = _get_item_cells(origin)
 	# Меню справа от всего предмета, рамка выделяет предмет целиком.
 	action_menu.position = slot.get_global_position() + Vector2(slot.span_for(cells).x + 10, 0)
 	action_menu.show()
@@ -850,15 +855,20 @@ func _can_place(item: ItemData, origin: int) -> bool:
 
 
 # Кладёт предмет: исходный слот хранит предмет, остальные ячейки области резервируются.
-func _place(origin: int, item: ItemData, count: int) -> void:
+func _place(origin: int, item: ItemData, count: int, rotated: bool = false) -> void:
 	slots[origin].set_item(item, count)
-	for cell in _footprint(origin, item.get_cells()):
+	if rotated:
+		rotated_origins[origin] = true
+	else:
+		rotated_origins.erase(origin)
+	for cell in _footprint(origin, _get_item_cells(origin)):
 		if cell != origin:
 			slots[cell].reserve(origin, item)
 
 
 # Убирает предмет и освобождает все резервные ячейки, связанные с ним.
 func _clear_item(origin: int) -> void:
+	rotated_origins.erase(origin)
 	for slot in slots:
 		if slot.reserved_by == origin:
 			slot.release()
@@ -894,7 +904,7 @@ func _plan_move(origin: int, target: int) -> int:
 	var cell_owner := _owner_map()
 	_erase_owner(cell_owner, origin)
 
-	var area := _footprint(target, slots[origin].item.get_cells())
+	var area := _footprint(target, _get_item_cells(origin))
 	if area.is_empty():
 		return PLAN_IMPOSSIBLE
 
@@ -913,7 +923,7 @@ func _plan_move(origin: int, target: int) -> int:
 	_erase_owner(cell_owner, other)
 	for cell in area:
 		cell_owner[cell] = origin
-	var other_area := _footprint(origin, slots[other].item.get_cells())
+	var other_area := _footprint(origin, _get_item_cells(other))
 	if other_area.is_empty():
 		return PLAN_IMPOSSIBLE
 	for cell in other_area:
@@ -976,15 +986,17 @@ func move_item(from_index: int, to_index: int, grab_index: int = -1) -> void:
 
 	var moving_item: ItemData = slots[origin].item
 	var moving_count: int = slots[origin].item_count
+	var moving_rotated: bool = rotated_origins.has(origin)
 	_clear_item(origin)
 	if plan >= 0:
 		var other_item: ItemData = slots[plan].item
 		var other_count: int = slots[plan].item_count
+		var other_rotated: bool = rotated_origins.has(plan)
 		_clear_item(plan)
-		_place(target, moving_item, moving_count)
-		_place(origin, other_item, other_count)
+		_place(target, moving_item, moving_count, moving_rotated)
+		_place(origin, other_item, other_count, other_rotated)
 	else:
-		_place(target, moving_item, moving_count)
+		_place(target, moving_item, moving_count, moving_rotated)
 	_save_state()
 
 
@@ -1027,6 +1039,46 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	_drop_inventory_cake()
 
 
+# Двойной клик мышью и кнопка X на геймпаде поворачивают выбранный предмет.
+func _on_slot_double_clicked(origin: int) -> void:
+	selected_slot_index = origin
+	_rotate_selected_item()
+
+func _rotate_selected_item() -> void:
+	var origin := _resolve_origin(selected_slot_index if selected_slot_index >= 0 else gamepad_slot_index)
+	if origin < 0 or slots[origin].item == null:
+		return
+	var item: ItemData = slots[origin].item
+	var old_cells := _get_item_cells(origin)
+	if old_cells.x == old_cells.y:
+		return # Квадратный предмет визуально не меняется.
+	var new_cells := Vector2i(old_cells.y, old_cells.x)
+	var cell_owner := _owner_map()
+	_erase_owner(cell_owner, origin)
+	var area := _footprint(origin, new_cells)
+	if area.is_empty():
+		return
+	for cell in area:
+		if cell_owner[cell] >= 0:
+			return # Не поворачиваем, если новая форма занята.
+	var count := slots[origin].item_count
+	_clear_item(origin)
+	item.slot_size = new_cells
+	_place(origin, item, count, true)
+	_save_state()
+	selected_slot_index = origin
+	if visible:
+		slots[origin].show_frame(new_cells, Color.WHITE)
+
+# Размер с учётом индивидуального поворота предмета.
+func _get_item_cells(origin: int) -> Vector2i:
+	if origin < 0 or origin >= slots.size() or slots[origin].item == null:
+		return Vector2i.ONE
+	var cells := slots[origin].item.get_cells()
+	if rotated_origins.has(origin):
+		return Vector2i(cells.y, cells.x)
+	return cells
+
 # Игрок перетащил предмет из одной ячейки в другую.
 func _on_slot_item_dropped(from_index: int, to_index: int, grab_index: int) -> void:
 	_hide_action_menu()
@@ -1042,7 +1094,8 @@ func _save_state() -> void:
 		data.append({
 			"slot": slot.slot_index,
 			"item": slot.item.resource_path,
-			"count": slot.item_count
+			"count": slot.item_count,
+			"rotated": rotated_origins.has(slot.slot_index)
 		})
 	CheckpointManager.inventory_items = data
 	CheckpointManager.has_inventory_state = true
@@ -1067,8 +1120,11 @@ func _restore_state() -> void:
 		if item == null:
 			continue
 
+		var rotated: bool = bool(entry.get("rotated", false))
+		if rotated:
+			item.slot_size = Vector2i(item.get_cells().y, item.get_cells().x)
 		if index >= 0 and index < slots.size() and _can_place(item, index):
-			_place(index, item, count)
+			_place(index, item, count, rotated)
 		else:
 			misplaced.append([item, count])
 
