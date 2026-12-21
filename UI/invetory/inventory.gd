@@ -1098,21 +1098,18 @@ func _save_state() -> void:
 	CheckpointManager.has_inventory_state = true
 
 
-# Восстанавливает содержимое инвентаря из сохранённых данных.
-# В сохранении лежат только настоящие предметы (слот = левый верхний угол),
-# резервные ячейки создаются заново. Старые сохранения (все предметы 1×1) читаются как раньше.
-# Если предмет не помещается на сохранённое место (например, поменялся размер),
-# он кладётся в первую свободную область, а если места нет — пропускается.
+# Восстанавливает предметы строго в сохранённые ячейки.
+# Никакого автоматического перекладывания в свободные места: сохранённый порядок
+# должен оставаться таким, каким игрок его оставил.
 func _restore_state() -> void:
-	var misplaced: Array = []
-	var changed := false
-
 	for entry in CheckpointManager.inventory_items:
 		var index: int = int(entry.get("slot", -1))
 		var path: String = str(entry.get("item", ""))
 		var count: int = int(entry.get("count", 1))
+
 		if not ResourceLoader.exists(path):
 			continue
+
 		var item := load(path) as ItemData
 		if item == null:
 			continue
@@ -1120,18 +1117,10 @@ func _restore_state() -> void:
 		var rotated: bool = bool(entry.get("rotated", false))
 		if rotated:
 			item.slot_size = Vector2i(item.get_cells().y, item.get_cells().x)
+
 		if index >= 0 and index < slots.size() and _can_place(item, index):
 			_place(index, item, count, rotated)
 		else:
-			misplaced.append([item, count])
-
-	for pair in misplaced:
-		var item: ItemData = pair[0]
-		var origin := _find_free_origin(item.get_cells(), _owner_map())
-		if origin < 0:
-			push_warning("Предмет из сохранения не поместился в инвентарь: %s" % item.item_name)
-			continue
-		_place(origin, item, pair[1])
-
-	if not misplaced.is_empty():
-		_save_state()
+			push_warning(
+				"Предмет не восстановлен в исходной ячейке %d: %s" % [index, item.item_name]
+			)
