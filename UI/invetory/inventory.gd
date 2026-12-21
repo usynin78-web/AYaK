@@ -642,6 +642,7 @@ func _drop_inventory_cake() -> void:
 	if world_item == null:
 		return
 	world_item.item_data = slot.item
+	world_item.item_resource_path = str(slot.item.get_meta("inventory_resource_path", slot.item.resource_path))
 	world.add_child(world_item)
 
 	# Используем существующую проверку свободной позиции и форму новой мировой сцены.
@@ -659,7 +660,7 @@ func _drop_inventory_cake() -> void:
 		tween.tween_property(sprite, "position", Vector2.ZERO, 0.22) \\
 			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
-	CheckpointManager.register_dropped_item(slot.item.resource_path, drop_position)
+	CheckpointManager.register_dropped_item(world_item.item_resource_path, drop_position)
 	_consume_one_from_slot(slot)
 
 # Ищет свободную позицию, проверяя реальную CollisionShape2D торта.
