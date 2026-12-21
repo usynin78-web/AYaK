@@ -1061,7 +1061,7 @@ func _rotate_selected_item() -> void:
 	for cell in area:
 		if cell_owner[cell] >= 0:
 			return # Не поворачиваем, если новая форма занята.
-	var count := slots[origin].item_count
+	var count: int = slots[origin].item_count
 	_clear_item(origin)
 	item.slot_size = new_cells
 	_place(origin, item, count, true)
