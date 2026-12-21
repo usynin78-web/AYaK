@@ -1,7 +1,7 @@
 extends Control
 
 const SLOT_SCENE = preload("res://UI/invetory/inventory_slot.tscn")
-const CAKE_SCENE = preload("res://UI/HP/cake.tscn")
+const WORLD_ITEM_SCENE = preload("res://UI/invetory/item/world_inventory_item.tscn")
 const CAKE_ITEM = preload("res://UI/invetory/item/cake_item.tres")
 
 # Именованные расстояния вместо набора случайных координат.
@@ -628,8 +628,9 @@ func use_selected_item() -> void:
 
 # Выбрасывает один торт рядом с игроком, создавая объект торта из игровой сцены.
 func _drop_inventory_cake() -> void:
+	# Выбрасываем выбранный предмет независимо от его ID и поведения.
 	var slot: Button = _get_selected_slot()
-	if slot == null or slot.item.item_id != "cake":
+	if slot == null:
 		return
 
 	var player: Node2D = get_tree().get_first_node_in_group("player") as Node2D
@@ -637,37 +638,29 @@ func _drop_inventory_cake() -> void:
 	if player == null or world == null:
 		return
 
-	var cake: Node2D = CAKE_SCENE.instantiate() as Node2D
-	if cake == null:
+	var world_item := WORLD_ITEM_SCENE.instantiate() as Area2D
+	if world_item == null:
 		return
+	world_item.item_data = slot.item
+	world.add_child(world_item)
 
-	# Группа назначается до add_child(), чтобы _ready() сразу видел,
-	# что это выброшенный предмет, а не обычный торт из сцены.
-	cake.add_to_group("dropped_cake")
-	world.add_child(cake)
-
-	# Ищем свободное место рядом с физической формой игрока.
-	# Если безопасной точки нет, предмет и содержимое инвентаря не меняются.
-	var drop_position := _find_safe_cake_position(player, cake)
+	# Используем существующую проверку свободной позиции и форму новой мировой сцены.
+	var drop_position := _find_safe_cake_position(player, world_item)
 	if drop_position == Vector2.INF:
-		cake.queue_free()
-		push_warning("Не найдено безопасное место для выбрасывания торта.")
+		world_item.queue_free()
+		push_warning("Не найдено безопасное место для выбрасывания предмета.")
 		return
 
-	cake.global_position = drop_position
-
-	# Коллизия сразу остаётся в безопасной точке, а вниз анимируется только картинка.
-	# Поэтому это визуальное «падение», а не физическое движение объекта.
-	var cake_sprite := cake.get_node_or_null("Sprite2D") as Sprite2D
-	if cake_sprite != null:
-		cake_sprite.position = Vector2(0, -45)
-		var drop_tween := cake.create_tween()
-		drop_tween.tween_property(cake_sprite, "position", Vector2.ZERO, 0.25) \
+	world_item.global_position = drop_position
+	var sprite := world_item.get_node_or_null("Sprite2D") as Sprite2D
+	if sprite != null:
+		sprite.position = Vector2(0, -35)
+		var tween := world_item.create_tween()
+		tween.tween_property(sprite, "position", Vector2.ZERO, 0.22) \\
 			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
-	CheckpointManager.register_dropped_cake(drop_position)
+	CheckpointManager.register_dropped_item(slot.item.resource_path, drop_position)
 	_consume_one_from_slot(slot)
-
 
 # Ищет свободную позицию, проверяя реальную CollisionShape2D торта.
 # Возвращает Vector2.INF, если все кандидаты заняты.
@@ -1015,7 +1008,7 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 		return false
 
 	var source_slot: Button = slots[from_index]
-	if source_slot.item == null or source_slot.item.item_id != "cake":
+	if source_slot.item == null:
 		return false
 
 	# Convert the root-local drag position and each cell through their actual
