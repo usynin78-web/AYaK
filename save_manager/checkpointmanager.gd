@@ -17,8 +17,10 @@ var npc_positions: Dictionary = {}
 # Исчезнувшие или уничтоженные объекты.
 var removed_objects: Dictionary = {}
 
-# Позиции выброшенных тортов, которые должны оставаться в мире между днями.
+# Позиции выброшенных тортов для совместимости со старыми сохранениями.
 var dropped_cake_positions: Array[Vector2] = []
+# Универсальные выброшенные предметы: путь ItemData и мировая позиция.
+var dropped_items: Array[Dictionary] = []
 
 # Содержимое инвентаря: [{"slot": int, "item": путь к ресурсу, "count": int}].
 var inventory_items: Array = []
@@ -46,6 +48,7 @@ func load_save_data() -> void:
 		return
 
 	removed_objects = config.get_value("world", "removed_objects", {})
+	dropped_items = config.get_value("world", "dropped_items", [])
 	dropped_cake_positions.clear()
 	for saved_pos in config.get_value("world", "dropped_cake_positions", []):
 		dropped_cake_positions.append(Vector2(saved_pos[0], saved_pos[1]))
@@ -173,12 +176,30 @@ func reset_world() -> void:
 	print("Мир сброшен. HP и мотивация не изменены.")
 
 
-# Запоминает позицию выброшенного торта.
+# Запоминает путь ресурса и позицию любого выброшенного предмета.
+func register_dropped_item(item_path: String, pos: Vector2) -> void:
+	if item_path.is_empty():
+		push_warning("Выброшенный предмет без пути ItemData не будет сохранён.")
+		return
+	dropped_items.append({"item": item_path, "x": pos.x, "y": pos.y})
+
+
+# Удаляет запись о подобранном предмете по пути ресурса и близкой позиции.
+func unregister_dropped_item(item_path: String, pos: Vector2) -> void:
+	for i in range(dropped_items.size() - 1, -1, -1):
+		var entry: Dictionary = dropped_items[i]
+		if str(entry.get("item", "")) == item_path:
+			var saved_pos := Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0)))
+			if saved_pos.distance_to(pos) < 2.0:
+				dropped_items.remove_at(i)
+				return
+
+
+# Старые методы оставлены для совместимости с тортами и прежними сохранениями.
 func register_dropped_cake(pos: Vector2) -> void:
 	dropped_cake_positions.append(pos)
 
 
-# Удаляет запись о торте, который игрок съел или подобрал.
 func unregister_dropped_cake(pos: Vector2) -> void:
 	for i in range(dropped_cake_positions.size() - 1, -1, -1):
 		if dropped_cake_positions[i].distance_to(pos) < 2.0:
@@ -186,19 +207,30 @@ func unregister_dropped_cake(pos: Vector2) -> void:
 			return
 
 
-# Восстанавливает выброшенные торты при загрузке игровой сцены.
+# Восстанавливает универсальные предметы и старые выброшенные торты.
 func restore_dropped_cakes(world: Node2D) -> void:
+	var item_scene: PackedScene = preload("res://UI/invetory/item/world_inventory_item.tscn")
+	for entry in dropped_items:
+		var item_path := str(entry.get("item", ""))
+		var item_data := load(item_path) as ItemData
+		if item_data == null:
+			push_warning("Не удалось восстановить выброшенный предмет: " + item_path)
+			continue
+		var world_item := item_scene.instantiate() as Area2D
+		if world_item == null:
+			continue
+		world_item.item_data = item_data
+		world.add_child(world_item)
+		world_item.global_position = Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0)))
+
 	var cake_scene: PackedScene = preload("res://UI/HP/cake.tscn")
 	for pos in dropped_cake_positions:
 		var cake := cake_scene.instantiate() as Node2D
 		if cake == null:
 			continue
-		# Назначаем группу до добавления в дерево, чтобы cake.gd распознал
-		# восстановленный предмет уже во время _ready().
 		cake.add_to_group("dropped_cake")
 		world.add_child(cake)
 		cake.global_position = pos
-
 
 # Сохраняет позицию, здоровье, мотивацию и текущий день.
 func save_checkpoint(pos: Vector2, hp: int) -> void:
@@ -250,6 +282,7 @@ func save_checkpoint(pos: Vector2, hp: int) -> void:
 	for cake_pos in dropped_cake_positions:
 		saved_cakes.append([cake_pos.x, cake_pos.y])
 	config.set_value("world", "dropped_cake_positions", saved_cakes)
+	config.set_value("world", "dropped_items", dropped_items)
 	config.set_value("world", "npc_positions", npc_positions)
 
 	# Сохраняем содержимое инвентаря.
@@ -376,6 +409,7 @@ func clear_save() -> void:
 
 	removed_objects.clear()
 	dropped_cake_positions.clear()
+	dropped_items.clear()
 	npc_positions.clear()
 
 	inventory_items.clear()
