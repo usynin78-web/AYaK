@@ -110,6 +110,12 @@ func _remove_from_world() -> void:
 		CheckpointManager.unregister_dropped_cake(global_position) # Поддержка старых сохранённых тортов.
 	else:
 		CheckpointManager.removed_objects[unique_id] = true
+		# Сюжетный торт — дочерний Area2D внутри StaticBody2D.
+		# Удаляем корневой объект целиком, иначе спрайт и физическая коллизия останутся.
+		var world_root := get_parent()
+		if world_root != null:
+			world_root.queue_free()
+			return
 	queue_free()
 
 
