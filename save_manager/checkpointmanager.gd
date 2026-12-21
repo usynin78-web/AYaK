@@ -47,8 +47,14 @@ func load_save_data() -> void:
 	if config.load(SAVE_FILE) != OK:
 		return
 
-	removed_objects = config.get_value("world", "removed_objects", {})
-	dropped_items = config.get_value("world", "dropped_items", [])
+	removed_objects = config.get_value("world", "removed_objects", {})# Загружаем выброшенные предметы и приводим обычный Array к нужному типу.
+	dropped_items.clear()
+
+	var saved_items: Array = config.get_value("world", "dropped_items", [])
+
+	for entry in saved_items:
+		if entry is Dictionary:
+			dropped_items.append(entry)
 	dropped_cake_positions.clear()
 	for saved_pos in config.get_value("world", "dropped_cake_positions", []):
 		dropped_cake_positions.append(Vector2(saved_pos[0], saved_pos[1]))

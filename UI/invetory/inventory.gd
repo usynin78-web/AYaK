@@ -656,9 +656,11 @@ func _drop_inventory_cake() -> void:
 	var sprite := world_item.get_node_or_null("Sprite2D") as Sprite2D
 	if sprite != null:
 		sprite.position = Vector2(0, -35)
-		var tween := world_item.create_tween()
-		tween.tween_property(sprite, "position", Vector2.ZERO, 0.22) \\
-			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+# Создаёт анимацию подпрыгивания предмета после выбрасывания.
+	var tween := world_item.create_tween()
+	tween.tween_property(sprite, "position", Vector2.ZERO, 0.22)
+	tween.set_trans(Tween.TRANS_BOUNCE)
+	tween.set_ease(Tween.EASE_OUT)
 
 	CheckpointManager.register_dropped_item(world_item.item_resource_path, drop_position)
 	_consume_one_from_slot(slot)

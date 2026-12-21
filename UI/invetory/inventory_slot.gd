@@ -25,7 +25,6 @@ var reserved_item: ItemData = null
 var _item_rect: Panel
 var _item_label: Label
 var _frame: Panel
-var _item_visual_rotation: float = 0.0
 
 
 func _ready() -> void:
@@ -37,8 +36,6 @@ func _ready() -> void:
 	# При наведении сообщаем инвентарю, какая ячейка выбрана.
 	mouse_entered.connect(_on_mouse_entered)
 	_create_overlays()
-	# У каждой ячейки свой небольшой постоянный наклон предмета.
-	_item_visual_rotation = randf_range(-0.055, 0.055)
 
 
 # Дочерние узлы рисуются поверх соседних ячеек и не перехватывают мышь,
@@ -200,9 +197,6 @@ func _show_item_rect(cells: Vector2i) -> void:
 	_item_rect.add_theme_stylebox_override("panel", style)
 	_item_rect.position = Vector2.ZERO
 	_item_rect.size = span_for(cells)
-	# Только визуальный наклон: реальные размеры и занятые клетки не меняются.
-	_item_rect.rotation = _item_visual_rotation
-	_item_rect.pivot_offset = _item_rect.size / 2.0
 	var caption := "%s\n%d×%d" % [item.item_name, cells.x, cells.y]
 	if item.stackable and item_count > 1:
 		caption += "\n×%d" % item_count
@@ -240,8 +234,12 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 func _create_drag_preview(source_item: ItemData, source: int, at_position: Vector2) -> Control:
 	var preview := Control.new()
 	preview.set_script(load("res://UI/invetory/item_visual.gd"))
-	var cells := source_item.get_cells()
 
+	# Отображаем предмет поверх остальных элементов.
+	preview.z_index = 100
+	preview.z_as_relative = false
+
+	var cells := source_item.get_cells()
 	if cells == Vector2i.ONE and source_item.icon != null:
 		var texture_rect := TextureRect.new()
 		texture_rect.texture = source_item.icon
