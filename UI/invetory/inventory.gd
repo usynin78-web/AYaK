@@ -1106,18 +1106,35 @@ func _save_state() -> void:
 # Никакого автоматического перекладывания в свободные места: сохранённый порядок
 # должен оставаться таким, каким игрок его оставил.
 func _restore_state() -> void:
-	for entry in CheckpointManager.inventory_items:
+	# Перед восстановлением гарантированно очищаем сетку и флаги ориентации.
+	# Это защищает от остатков, если инвентарь повторно инициализировали в той же сцене.
+	for slot in slots:
+		slot.clear_slot()
+	rotated_origins.clear()
+
+	# Восстанавливаем в фиксированном порядке индексов, а не в порядке записей
+	# в сохранении. Размерные предметы занимают резервные клетки, поэтому порядок
+	# обработки должен быть одинаковым при каждом запуске.
+	var entries: Array = CheckpointManager.inventory_items.duplicate()
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("slot", -1)) < int(b.get("slot", -1))
+	)
+
+	for entry in entries:
 		var index: int = int(entry.get("slot", -1))
 		var path: String = str(entry.get("item", ""))
 		var count: int = int(entry.get("count", 1))
 
 		if not ResourceLoader.exists(path):
+			push_warning("Не найден ресурс предмета при восстановлении: %s" % path)
 			continue
 
 		# Дублируем Resource: поворот одного предмета не должен менять общий .tres.
-		var item := (load(path) as ItemData).duplicate() as ItemData
-		if item == null:
+		var source_item := load(path) as ItemData
+		if source_item == null:
+			push_warning("Ресурс не является ItemData: %s" % path)
 			continue
+		var item := source_item.duplicate() as ItemData
 
 		var rotated: bool = bool(entry.get("rotated", false))
 		# Новые сохранения содержат точные размеры; старые читаем по флагу поворота.
