@@ -298,14 +298,14 @@ func _create_action_menu() -> void:
 	add_child(action_menu)
 
 	# В меню инвентаря оставляем только текст действий, без декоративных картинок клавиш.
-	var eat_button := _create_action_prompt("Съесть")
+	var use_button := _create_action_prompt("Использовать")
 	var drop_button := _create_action_prompt("Выбросить")
 	# Теперь действие выбирается кликом по кнопке, а не запоминанием клавиши.
 	var move_button := _create_action_prompt("Переместить")
-	eat_button.pressed.connect(_eat_inventory_cake)
+	use_button.pressed.connect(use_selected_item)
 	drop_button.pressed.connect(_drop_inventory_cake)
 	move_button.pressed.connect(_start_gamepad_move)
-	action_menu.add_child(eat_button)
+	action_menu.add_child(use_button)
 	action_menu.add_child(drop_button)
 	action_menu.add_child(move_button)
 	action_menu.hide()
@@ -520,7 +520,7 @@ func _get_cake_slot() -> Button:
 
 func _eat_inventory_cake_from_player_prompt() -> void:
 	selected_slot_index = _get_cake_slot().slot_index if _get_cake_slot() != null else -1
-	_eat_inventory_cake()
+	use_selected_item()
 
 
 func _drop_inventory_cake_from_player_prompt() -> void:
@@ -598,10 +598,10 @@ func _hide_action_menu() -> void:
 	selected_slot_index = -1
 
 
-# Съедает один торт из выбранной ячейки, восстанавливая HP и мотивацию.
-# Использует поведение выбранного предмета. Инвентарь не знает, лечит ли он,
-# открывает дверь или делает что-то ещё: это решает его ItemBehavior.
-func _eat_inventory_cake() -> void:
+# Использует выбранный предмет через его ItemBehavior.
+# Инвентарь не знает, какой эффект выполняется: он только вызывает поведение
+# и расходует предмет, если use_item() успешно завершился и это разрешено ItemData.
+func use_selected_item() -> void:
 	var slot: Button = _get_selected_slot()
 	if slot == null or slot.item == null:
 		return
@@ -614,9 +614,16 @@ func _eat_inventory_cake() -> void:
 	if player == null:
 		return
 
-	# Поведение сообщает true, если действие удалось. Только тогда расходуем предмет.
+	# Поведение сообщает true, если действие удалось.
+	# Расходование задаётся самим ресурсом ItemData, а не типом предмета.
 	if behavior.use_item(player, slot.item):
-		_consume_one_from_slot(slot)
+		if slot.item.consume_on_use:
+			_consume_one_from_slot(slot)
+		else:
+			_hide_action_menu()
+			if visible:
+				gamepad_slot_index = slot.slot_index
+				_focus_cursor_slot()
 
 
 # Выбрасывает один торт рядом с игроком, создавая объект торта из игровой сцены.
