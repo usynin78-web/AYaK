@@ -14,6 +14,11 @@ const DROP_CANDIDATE_OFFSETS: Array[Vector2] = [
 	Vector2(0, -DROP_VERTICAL_DISTANCE)
 ]
 
+# Результаты _plan_move(): перемещение невозможно / обычное перемещение.
+# Неотрицательное значение — индекс предмета, с которым нужно поменяться местами.
+const PLAN_IMPOSSIBLE := -2
+const PLAN_MOVE := -1
+
 @onready var grid: GridContainer = $Panel/ScrollContainer/GridContainer
 
 @export var inventory_size: int = 15
@@ -29,6 +34,8 @@ var selected_slot_index: int = -1
 var gamepad_slot_index: int = 0
 # Слот, предмет из которого переносится геймпадом; -1, если перенос не идёт.
 var move_source_index: int = -1
+# Ячейка, на которой сейчас нарисована рамка «куда ляжет предмет» при переносе.
+var ghost_slot_index: int = -1
 
 # Экранные подсказки, которые открываются ПКМ по Кирчику при наличии торта.
 var player_cake_prompts: VBoxContainer
@@ -156,6 +163,7 @@ func _gamepad_move(direction: Vector2i) -> void:
 
 	gamepad_slot_index = _next_slot_index(gamepad_slot_index, direction)
 	_focus_cursor_slot()
+	_update_move_ghost()
 
 
 # Соседний слот в сетке. На краях выбор остаётся на месте, без перехода на другую строку.
@@ -213,6 +221,7 @@ func _start_gamepad_move() -> void:
 	slot.modulate = Color(1.0, 1.0, 1.0, 0.45)
 	_hide_action_menu()
 	_focus_cursor_slot()
+	_update_move_ghost()
 
 
 func _finish_gamepad_move() -> void:
@@ -224,9 +233,34 @@ func _finish_gamepad_move() -> void:
 
 # Сбрасывает перенос и возвращает слоту обычный вид.
 func _cancel_gamepad_move() -> void:
+	_clear_move_ghost()
 	if move_source_index >= 0 and move_source_index < slots.size():
 		slots[move_source_index].modulate = Color.WHITE
 	move_source_index = -1
+
+
+# Рамка размером с переносимый предмет на ячейке курсора:
+# зелёная — предмет ляжет сюда, красная — не поместится.
+func _update_move_ghost() -> void:
+	_clear_move_ghost()
+	if move_source_index < 0 or move_source_index >= slots.size():
+		return
+	var moving: ItemData = slots[move_source_index].item
+	if moving == null or gamepad_slot_index < 0 or gamepad_slot_index >= slots.size():
+		return
+
+	var dest := _resolve_origin(gamepad_slot_index)
+	var possible: bool = _can_merge(move_source_index, dest) \
+		or _plan_move(move_source_index, gamepad_slot_index) != PLAN_IMPOSSIBLE
+	var color := Color(0.3, 1.0, 0.3) if possible else Color(1.0, 0.3, 0.3)
+	slots[gamepad_slot_index].show_frame(moving.get_cells(), color)
+	ghost_slot_index = gamepad_slot_index
+
+
+func _clear_move_ghost() -> void:
+	if ghost_slot_index >= 0 and ghost_slot_index < slots.size():
+		slots[ghost_slot_index].hide_frame()
+	ghost_slot_index = -1
 
 
 # Находится ли фокус геймпада внутри открытого меню действий.
@@ -509,20 +543,41 @@ func _on_slot_pressed(slot_index: int) -> void:
 		action_menu.get_child(0).grab_focus()
 
 
-func _on_slot_item_drag_started(_slot_index: int) -> void:
+func _on_slot_item_drag_started(source_index: int) -> void:
 	_cancel_gamepad_move()
 	_hide_action_menu()
+	# Затемняем весь предмет: схваченной может быть и резервная ячейка.
+	if source_index >= 0 and source_index < slots.size():
+		slots[source_index].modulate = Color(1.0, 1.0, 1.0, 0.45)
+
+
+# Когда перетаскивание закончилось (успешно или нет), возвращаем ячейкам обычный вид.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END:
+		for slot in slots:
+			if slot.slot_index != move_source_index:
+				slot.modulate = Color.WHITE
 
 
 func _on_slot_item_hovered(slot_index: int) -> void:
-	if slot_index < 0 or slot_index >= slots.size() or slots[slot_index].item == null:
+	# Резервная ячейка открывает меню всего предмета, а не своё собственное.
+	var origin := _resolve_origin(slot_index)
+	if origin < 0:
 		_hide_action_menu()
 		return
+	# Рамка прежнего выбранного предмета снимается, само меню остаётся открытым.
+	if selected_slot_index >= 0 and selected_slot_index != origin \
+			and selected_slot_index != ghost_slot_index:
+		slots[selected_slot_index].hide_frame()
 
-	selected_slot_index = slot_index
-	var slot: Control = slots[slot_index]
-	action_menu.position = slot.get_global_position() + Vector2(slot.size.x + 10, 0)
+	selected_slot_index = origin
+	var slot: Button = slots[origin]
+	var cells: Vector2i = slot.item.get_cells()
+	# Меню справа от всего предмета, рамка выделяет предмет целиком.
+	action_menu.position = slot.get_global_position() + Vector2(slot.span_for(cells).x + 10, 0)
 	action_menu.show()
+	if ghost_slot_index != origin:
+		slot.show_frame(cells, Color(1.0, 1.0, 1.0))
 	# Открытое меню действий доступно для навигации геймпадом.
 	for child in action_menu.get_children():
 		if child is Control:
@@ -532,6 +587,9 @@ func _on_slot_item_hovered(slot_index: int) -> void:
 func _hide_action_menu() -> void:
 	if action_menu != null:
 		action_menu.hide()
+	if selected_slot_index >= 0 and selected_slot_index < slots.size() \
+			and selected_slot_index != ghost_slot_index:
+		slots[selected_slot_index].hide_frame()
 	selected_slot_index = -1
 
 
@@ -644,7 +702,7 @@ func _consume_one_from_slot(slot: Button) -> void:
 	if slot.item_count > 1:
 		slot.set_item(slot.item, slot.item_count - 1)
 	else:
-		slot.clear_slot()
+		_clear_item(slot.slot_index)
 
 	_save_state()
 	_hide_action_menu()
@@ -661,21 +719,31 @@ func has_space_for(item: ItemData, amount: int = 1) -> bool:
 		return false
 
 	var stack_size: int = item.max_stack if item.stackable else 1
+	var cells: Vector2i = item.get_cells()
 	var left: int = amount
 
-	for slot in slots:
-		if slot.item == null:
-			left -= stack_size
-		elif item.stackable and slot.item == item:
-			left -= item.max_stack - slot.item_count
-
+	# Свободное место в уже существующих стопках.
+	if item.stackable:
+		for slot in slots:
+			if slot.item == item:
+				left -= item.max_stack - slot.item_count
 		if left <= 0:
 			return true
 
-	return false
+	# Остаток должен уместиться в свободные области нужного размера.
+	var cell_owner := _owner_map()
+	while left > 0:
+		var origin := _find_free_origin(cells, cell_owner)
+		if origin < 0:
+			return false
+		for cell in _footprint(origin, cells):
+			cell_owner[cell] = origin
+		left -= stack_size
+
+	return true
 
 
-# Добавляет предмет в инвентарь. Каждый нестакающийся предмет занимает одну ячейку.
+# Добавляет предмет в инвентарь. Предмет занимает область своего размера.
 func add_item(item: ItemData, amount: int = 1) -> bool:
 	if not has_space_for(item, amount):
 		return false
@@ -693,58 +761,230 @@ func add_item(item: ItemData, amount: int = 1) -> bool:
 				slot.set_item(item, slot.item_count + added)
 				left -= added
 
-	# Остаток раскладываем по пустым ячейкам.
+	# Остаток раскладываем по первым свободным областям.
 	var stack_size: int = item.max_stack if item.stackable else 1
 
-	for slot in slots:
-		if left <= 0:
+	while left > 0:
+		var origin := _find_free_origin(item.get_cells(), _owner_map())
+		if origin < 0:
 			break
-
-		if slot.item == null:
-			var placed: int = mini(stack_size, left)
-			slot.set_item(item, placed)
-			left -= placed
+		var placed: int = mini(stack_size, left)
+		_place(origin, item, placed)
+		left -= placed
 
 	_save_state()
 	return true
 
 
-# Перемещает предмет между ячейками. Если целевая занята — предметы меняются местами.
-func move_item(from_index: int, to_index: int) -> void:
-	if from_index == to_index:
-		return
-	if from_index < 0 or from_index >= slots.size():
-		return
+# --- Размещение предметов разного размера ---
+
+# Для каждой ячейки: индекс исходного слота предмета, который её занимает, или -1.
+func _owner_map() -> Array[int]:
+	var cell_owner: Array[int] = []
+	cell_owner.resize(slots.size())
+	cell_owner.fill(-1)
+	for slot in slots:
+		if slot.item != null:
+			cell_owner[slot.slot_index] = slot.slot_index
+		elif slot.reserved_by >= 0:
+			cell_owner[slot.slot_index] = slot.reserved_by
+	return cell_owner
+
+
+# Индексы ячеек области размера cells с левым верхним углом origin.
+# Пустой массив, если область выходит за сетку.
+func _footprint(origin: int, cells: Vector2i) -> Array[int]:
+	var result: Array[int] = []
+	if origin < 0 or origin >= slots.size():
+		return result
+
+	var column_count := maxi(columns, 1)
+	var origin_column := origin % column_count
+	var origin_row := floori(origin / float(column_count))
+	if origin_column + cells.x > column_count:
+		return result
+
+	for y in range(cells.y):
+		for x in range(cells.x):
+			var index := (origin_row + y) * column_count + origin_column + x
+			if index >= slots.size():
+				return []
+			result.append(index)
+	return result
+
+
+# Первая свободная область нужного размера (по рядам слева направо) или -1.
+func _find_free_origin(cells: Vector2i, cell_owner: Array[int]) -> int:
+	for index in range(slots.size()):
+		var area := _footprint(index, cells)
+		if area.is_empty():
+			continue
+		var free := true
+		for cell in area:
+			if cell_owner[cell] >= 0:
+				free = false
+				break
+		if free:
+			return index
+	return -1
+
+
+# Исходный слот предмета, которому принадлежит ячейка (сама или резервная), или -1.
+func _resolve_origin(index: int) -> int:
+	if index < 0 or index >= slots.size():
+		return -1
+	if slots[index].item != null:
+		return index
+	return slots[index].reserved_by
+
+
+# Можно ли положить предмет в origin: область в пределах сетки и все ячейки свободны.
+func _can_place(item: ItemData, origin: int) -> bool:
+	var area := _footprint(origin, item.get_cells())
+	if area.is_empty():
+		return false
+	for cell in area:
+		if slots[cell].item != null or slots[cell].reserved_by >= 0:
+			return false
+	return true
+
+
+# Кладёт предмет: исходный слот хранит предмет, остальные ячейки области резервируются.
+func _place(origin: int, item: ItemData, count: int) -> void:
+	slots[origin].set_item(item, count)
+	for cell in _footprint(origin, item.get_cells()):
+		if cell != origin:
+			slots[cell].reserve(origin, item)
+
+
+# Убирает предмет и освобождает все резервные ячейки, связанные с ним.
+func _clear_item(origin: int) -> void:
+	for slot in slots:
+		if slot.reserved_by == origin:
+			slot.release()
+	slots[origin].clear_slot()
+
+
+# Левый верхний угол предмета, если его бросили на ячейку to_index.
+# grab_index — ячейка предмета, за которую его схватили (-1: за исходный слот).
+# Возвращает -1, если угол выходит за сетку.
+func _target_origin(origin: int, to_index: int, grab_index: int) -> int:
+	var column_count := maxi(columns, 1)
+	var delta_column := 0
+	var delta_row := 0
+	if grab_index >= 0 and grab_index < slots.size():
+		delta_column = grab_index % column_count - origin % column_count
+		delta_row = floori(grab_index / float(column_count)) - floori(origin / float(column_count))
+
+	var target_column := to_index % column_count - delta_column
+	var target_row := floori(to_index / float(column_count)) - delta_row
+	if target_column < 0 or target_column >= column_count or target_row < 0:
+		return -1
+
+	var target := target_row * column_count + target_column
+	return target if target < slots.size() else -1
+
+
+# Проверяет перемещение, ничего не меняя. Возвращает PLAN_IMPOSSIBLE, PLAN_MOVE
+# или индекс предмета, с которым нужно поменяться местами (оба должны поместиться).
+func _plan_move(origin: int, target: int) -> int:
+	if origin < 0 or origin >= slots.size() or slots[origin].item == null:
+		return PLAN_IMPOSSIBLE
+
+	var cell_owner := _owner_map()
+	_erase_owner(cell_owner, origin)
+
+	var area := _footprint(target, slots[origin].item.get_cells())
+	if area.is_empty():
+		return PLAN_IMPOSSIBLE
+
+	var hit: Array[int] = []
+	for cell in area:
+		if cell_owner[cell] >= 0 and not hit.has(cell_owner[cell]):
+			hit.append(cell_owner[cell])
+
+	if hit.is_empty():
+		return PLAN_MOVE
+	if hit.size() > 1:
+		return PLAN_IMPOSSIBLE
+
+	# Обмен: второй предмет должен лечь на прежнее место первого.
+	var other: int = hit[0]
+	_erase_owner(cell_owner, other)
+	for cell in area:
+		cell_owner[cell] = origin
+	var other_area := _footprint(origin, slots[other].item.get_cells())
+	if other_area.is_empty():
+		return PLAN_IMPOSSIBLE
+	for cell in other_area:
+		if cell_owner[cell] >= 0:
+			return PLAN_IMPOSSIBLE
+	return other
+
+
+func _erase_owner(cell_owner: Array[int], origin: int) -> void:
+	for i in range(cell_owner.size()):
+		if cell_owner[i] == origin:
+			cell_owner[i] = -1
+
+
+# Можно ли переложить часть стопки from_origin в стопку dest.
+func _can_merge(from_origin: int, dest: int) -> bool:
+	if from_origin < 0 or dest < 0 or from_origin == dest:
+		return false
+	var from_slot: Button = slots[from_origin]
+	var to_slot: Button = slots[dest]
+	if from_slot.item == null or not from_slot.item.stackable or to_slot.item != from_slot.item:
+		return false
+	return to_slot.item.max_stack - to_slot.item_count > 0
+
+
+# Перемещает предмет целиком. Левым верхним углом становится to_index (с учётом
+# ячейки захвата grab_index). Если на новом месте занято одним предметом —
+# они меняются местами, но только если помещаются оба. Иначе ничего не меняется.
+func move_item(from_index: int, to_index: int, grab_index: int = -1) -> void:
 	if to_index < 0 or to_index >= slots.size():
 		return
 
-	var from_slot: Button = slots[from_index]
-	var to_slot: Button = slots[to_index]
-	if from_slot.item == null:
+	var origin := _resolve_origin(from_index)
+	if origin < 0:
 		return
 
 	# Одинаковые стакающиеся предметы объединяем в одну стопку.
-	if from_slot.item.stackable and to_slot.item == from_slot.item:
+	var dest := _resolve_origin(to_index)
+	if _can_merge(origin, dest):
+		var from_slot: Button = slots[origin]
+		var to_slot: Button = slots[dest]
 		var free: int = to_slot.item.max_stack - to_slot.item_count
-		if free > 0:
-			var moved: int = mini(free, from_slot.item_count)
-			var rest: int = from_slot.item_count - moved
-			to_slot.set_item(to_slot.item, to_slot.item_count + moved)
-			if rest > 0:
-				from_slot.set_item(from_slot.item, rest)
-			else:
-				from_slot.clear_slot()
-			_save_state()
-			return
+		var moved: int = mini(free, from_slot.item_count)
+		var rest: int = from_slot.item_count - moved
+		to_slot.set_item(to_slot.item, to_slot.item_count + moved)
+		if rest > 0:
+			from_slot.set_item(from_slot.item, rest)
+		else:
+			_clear_item(origin)
+		_save_state()
+		return
 
-	# Обычное перемещение или обмен местами.
-	var moving_item: ItemData = from_slot.item
-	var moving_count: int = from_slot.item_count
-	if to_slot.item == null:
-		from_slot.clear_slot()
+	var target := _target_origin(origin, to_index, grab_index)
+	if target < 0 or target == origin:
+		return
+
+	var plan := _plan_move(origin, target)
+	if plan == PLAN_IMPOSSIBLE:
+		return
+
+	var moving_item: ItemData = slots[origin].item
+	var moving_count: int = slots[origin].item_count
+	_clear_item(origin)
+	if plan >= 0:
+		var other_item: ItemData = slots[plan].item
+		var other_count: int = slots[plan].item_count
+		_clear_item(plan)
+		_place(target, moving_item, moving_count)
+		_place(origin, other_item, other_count)
 	else:
-		from_slot.set_item(to_slot.item, to_slot.item_count)
-	to_slot.set_item(moving_item, moving_count)
+		_place(target, moving_item, moving_count)
 	_save_state()
 
 
@@ -788,9 +1028,9 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 
 
 # Игрок перетащил предмет из одной ячейки в другую.
-func _on_slot_item_dropped(from_index: int, to_index: int) -> void:
+func _on_slot_item_dropped(from_index: int, to_index: int, grab_index: int) -> void:
 	_hide_action_menu()
-	move_item(from_index, to_index)
+	move_item(from_index, to_index, grab_index)
 
 
 # Запоминает содержимое инвентаря, чтобы оно пережило перезагрузку сцены.
@@ -809,15 +1049,36 @@ func _save_state() -> void:
 
 
 # Восстанавливает содержимое инвентаря из сохранённых данных.
+# В сохранении лежат только настоящие предметы (слот = левый верхний угол),
+# резервные ячейки создаются заново. Старые сохранения (все предметы 1×1) читаются как раньше.
+# Если предмет не помещается на сохранённое место (например, поменялся размер),
+# он кладётся в первую свободную область, а если места нет — пропускается.
 func _restore_state() -> void:
+	var misplaced: Array = []
+	var changed := false
+
 	for entry in CheckpointManager.inventory_items:
 		var index: int = int(entry.get("slot", -1))
 		var path: String = str(entry.get("item", ""))
 		var count: int = int(entry.get("count", 1))
-		if index < 0 or index >= slots.size():
-			continue
 		if not ResourceLoader.exists(path):
 			continue
 		var item := load(path) as ItemData
-		if item != null:
-			slots[index].set_item(item, count)
+		if item == null:
+			continue
+
+		if index >= 0 and index < slots.size() and _can_place(item, index):
+			_place(index, item, count)
+		else:
+			misplaced.append([item, count])
+
+	for pair in misplaced:
+		var item: ItemData = pair[0]
+		var origin := _find_free_origin(item.get_cells(), _owner_map())
+		if origin < 0:
+			push_warning("Предмет из сохранения не поместился в инвентарь: %s" % item.item_name)
+			continue
+		_place(origin, item, pair[1])
+
+	if not misplaced.is_empty():
+		_save_state()
