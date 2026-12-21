@@ -107,7 +107,7 @@ func _remove_from_world() -> void:
 	if is_dropped_inventory_item:
 		var resource_path := item_resource_path if not item_resource_path.is_empty() else item_data.resource_path
 		CheckpointManager.unregister_dropped_item(resource_path, global_position)
-		CheckpointManager.unregister_dropped_cake(global_position) # Поддержка старых сохранённых тортов.
+		CheckpointManager.unregister_dropped_cake(get_parent().global_position if get_parent() is Node2D else global_position) # Позиция сохранена у корня cake.tscn.
 	else:
 		CheckpointManager.removed_objects[unique_id] = true
 		# Сюжетный торт — дочерний Area2D внутри StaticBody2D.
