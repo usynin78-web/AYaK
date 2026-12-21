@@ -5,10 +5,6 @@ extends Area2D
 # Уникальный ID торта, чтобы сохранять факт его использования.
 var unique_id := ""
 
-# Сколько здоровья и мотивации восстанавливает торт.
-@export var heal_amount: int = 25
-@export var motivation_heal_amount: int = 15
-
 # Удалять торт из мира после съедения или подбора.
 @export var destroy_after_heal: bool = true
 
