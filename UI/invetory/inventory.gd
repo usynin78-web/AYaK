@@ -638,7 +638,7 @@ func _drop_inventory_cake() -> void:
 	if player == null or world == null:
 		return
 
-	var world_item := WORLD_ITEM_SCENE.instantiate() as Area2D
+	var world_item := WORLD_ITEM_SCENE.instantiate() as WorldInventoryItem
 	if world_item == null:
 		return
 	world_item.item_data = slot.item
