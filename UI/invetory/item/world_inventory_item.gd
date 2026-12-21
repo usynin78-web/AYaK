@@ -23,8 +23,10 @@ func _ready() -> void:
 	unique_id = persistent_world_id if not persistent_world_id.is_empty() else str(get_path())
 
 	# Не восстанавливаем сюжетный предмет, если он уже был подобран или использован.
-	if not is_dropped_inventory_item and CheckpointManager.removed_objects.has(unique_id):
-		queue_free()
+	# Удаляем весь объект сцены (тело, спрайт, коллизию), а не только эту область:
+	# иначе торт остаётся виден и непроходим, но подобрать его уже нельзя.
+	if not _is_dropped() and CheckpointManager.removed_objects.has(unique_id):
+		_get_world_root().queue_free()
 		return
 
 	body_entered.connect(_on_body_entered)
@@ -104,22 +106,34 @@ func _pick_up() -> void:
 	_remove_from_world()
 
 
-# Убирает предмет и записывает это в сохранение для обычного мирового объекта.
+# Корневой узел объекта: для торта из cake.tscn это StaticBody2D вокруг Area2D,
+# для отдельной сцены world_inventory_item.tscn — сам предмет.
+# Корень сцены уровня сюда не попадает, чтобы случайно не удалить всю локацию.
+func _get_world_root() -> Node:
+	if owner != null and owner != get_tree().current_scene:
+		return owner
+	return self
+
+
+# Выброшенный предмет: помечен флагом или лежит в корне с группой dropped_cake
+# (так восстанавливаются торты из старых сохранений).
+func _is_dropped() -> bool:
+	return is_dropped_inventory_item or _get_world_root().is_in_group("dropped_cake")
+
+
+# Убирает предмет из мира. Исходный сюжетный предмет записывается в removed_objects,
+# выброшенный — убирается из списка выброшенных предметов.
 func _remove_from_world() -> void:
-	if is_dropped_inventory_item:
+	var world_root := _get_world_root()
+	if _is_dropped():
 		var resource_path := item_resource_path if not item_resource_path.is_empty() else item_data.resource_path
 		CheckpointManager.unregister_dropped_item(resource_path, global_position)
-		CheckpointManager.unregister_dropped_cake(get_parent().global_position if get_parent() is Node2D else global_position) # Позиция сохранена у корня cake.tscn.
+		# Старые выброшенные торты хранятся по позиции корня cake.tscn.
+		if world_root is Node2D:
+			CheckpointManager.unregister_dropped_cake((world_root as Node2D).global_position)
 	else:
-		# Сразу записываем исчезновение на диск, а не ждём конца игрового дня.
 		CheckpointManager.save_removed_object(unique_id)
-		# Сюжетный торт — дочерний Area2D внутри StaticBody2D.
-		# Удаляем корневой объект целиком, иначе спрайт и физическая коллизия останутся.
-		var world_root := get_parent()
-		if world_root != null:
-			world_root.queue_free()
-			return
-	queue_free()
+	world_root.queue_free()
 
 
 # Создаёт экранные подсказки взаимодействия.
