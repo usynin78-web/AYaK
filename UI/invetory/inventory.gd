@@ -1074,10 +1074,7 @@ func _rotate_selected_item() -> void:
 func _get_item_cells(origin: int) -> Vector2i:
 	if origin < 0 or origin >= slots.size() or slots[origin].item == null:
 		return Vector2i.ONE
-	var cells := slots[origin].item.get_cells()
-	if rotated_origins.has(origin):
-		return Vector2i(cells.y, cells.x)
-	return cells
+	return slots[origin].item.get_cells()
 
 # Игрок перетащил предмет из одной ячейки в другую.
 func _on_slot_item_dropped(from_index: int, to_index: int, grab_index: int) -> void:
