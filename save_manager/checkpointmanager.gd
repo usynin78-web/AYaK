@@ -235,29 +235,19 @@ func restore_dropped_cakes(world: Node2D) -> void:
 		var cake := cake_scene.instantiate() as Node2D
 		if cake == null:
 			continue
+		# Группу читает WorldInventoryItem внутри cake.tscn (_is_dropped()).
 		cake.add_to_group("dropped_cake")
-		if cake is WorldInventoryItem:
-			cake.is_dropped_inventory_item = true
 		world.add_child(cake)
 		cake.global_position = pos
 
-# Сохраняет удаление сюжетного предмета сразу, не дожидаясь конца дня.
-# Загружает текущий файл и меняет только список removed_objects,
-# чтобы не затереть здоровье, инвентарь и остальные данные чекпоинта.
+# Запоминает, что исходный сюжетный предмет убран из мира (подобран или использован).
+# Как и инвентарь, выброшенные предметы и позиции, это состояние попадает в файл
+# только в save_checkpoint(). Отдельная запись на диск рассинхронизировала бы файл:
+# торт уже «убран из мира», а в сохранённом инвентаре его ещё нет, и он терялся бы.
 func save_removed_object(object_id: String) -> void:
 	if object_id.is_empty():
 		return
-
 	removed_objects[object_id] = true
-	var config := ConfigFile.new()
-	config.load(SAVE_FILE)
-	config.set_value("world", "removed_objects", removed_objects)
-
-	var err := config.save(SAVE_FILE)
-	if err != OK:
-		push_error("Не удалось сохранить удаление объекта: " + object_id)
-	else:
-		print("Удаление объекта сохранено: ", object_id)
 
 
 # Сохраняет позицию, здоровье, мотивацию и текущий день.
