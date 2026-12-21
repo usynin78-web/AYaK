@@ -216,7 +216,7 @@ func restore_dropped_cakes(world: Node2D) -> void:
 		if item_data == null:
 			push_warning("Не удалось восстановить выброшенный предмет: " + item_path)
 			continue
-		var world_item := item_scene.instantiate() as Area2D
+		var world_item := item_scene.instantiate() as WorldInventoryItem
 		if world_item == null:
 			continue
 		world_item.item_data = item_data
