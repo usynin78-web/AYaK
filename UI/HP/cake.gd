@@ -15,12 +15,12 @@ var unique_id := ""
 var player: CharacterBody2D = null
 var player_inside := false
 var _is_used := false
-# Меню действий открывается ПКМ по торту рядом с игроком.
+# Меню взаимодействия открывается ПКМ по предмету рядом с игроком.
 var action_menu_open := false
 
-# Подсказки действий создаются кодом, чтобы не требовать ручной настройки узлов.
+# Подсказки взаимодействия создаются кодом, чтобы не требовать ручной настройки узлов.
 var prompt_layer: CanvasLayer
-var eat_prompt: Control
+var use_prompt: Control
 var pickup_prompt: Control
 
 
@@ -64,9 +64,9 @@ func _process(_delta: float) -> void:
 	# Подсказки и действия доступны сразу при нахождении рядом с тортом.
 	# E — съесть, Q — подобрать. ПКМ больше не блокирует взаимодействие.
 	if can_eat and Input.is_action_just_pressed("interact"):
-		_eat_cake(player)
+		_use_world_item(player)
 	elif Input.is_action_just_pressed("pickup_item"):
-		_pick_up_to_inventory()
+		_pick_up_item_to_inventory()
 
 
 func _is_inventory_open() -> bool:
@@ -103,8 +103,8 @@ func _on_body_exited(body: Node2D) -> void:
 		pickup_prompt.visible = false
 
 
-# Передаёт эффект съедения в поведение предмета. Сам мировой объект
-# отвечает только за взаимодействие и удаление после успешного использования.
+# Передаёт действие в ItemBehavior. Мировой объект отвечает за взаимодействие
+# и удаление после успешного использования.
 func _eat_cake(body: Node2D) -> void:
 	if item_data == null or item_data.behavior == null:
 		return
@@ -114,7 +114,7 @@ func _eat_cake(body: Node2D) -> void:
 			_remove_cake()
 
 
-# Подбирает торт в инвентарь по Q.
+# Передаёт ItemData предмета в инвентарь.
 func _pick_up_to_inventory() -> void:
 	var inventory := get_tree().get_first_node_in_group("inventory")
 	if inventory == null or item_data == null:
@@ -151,7 +151,7 @@ func _create_prompts() -> void:
 
 	eat_prompt = _create_prompt(
 		preload("res://Gameplay object button/Ebutton.svg"),
-		"Съесть"
+		"Использовать"
 	)
 	pickup_prompt = _create_prompt(
 		preload("res://Gameplay object button/Qbutton.svg"),
