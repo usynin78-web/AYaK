@@ -1,39 +1,27 @@
 [gd_scene format=3 uid="uid://uyosw5lg634q"]
 
 [ext_resource type="Texture2D" uid="uid://bi7xgl5g42ctw" path="res://objects/Торт, от которого у меня оргазм.webp" id="1_fnqhu"]
-[ext_resource type="Script" uid="uid://ch2angr03d6b3" path="res://UI/HP/cake.gd" id="2_fnqhu"]
+[ext_resource type="Script" path="res://UI/invetory/item/world_inventory_item.gd" id="2_world_item"]
+[ext_resource type="Resource" path="res://UI/invetory/item/cake_item.tres" id="3_cake_data"]
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_khg8s"]
+[sub_resource type="CapsuleShape2D" id="CakePickupShape"]
 radius = 37.875427
 height = 97.80851
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_fnqhu"]
-radius = 32.00561
-height = 91.99428
-
-[node name="cake" type="StaticBody2D" unique_id=1581965341 groups=["hp"]]
-collision_layer = 1
-collision_mask = 9
+[node name="cake" type="Area2D" unique_id=1581965341]
+collision_layer = 5
+collision_mask = 5
+script = ExtResource("2_world_item")
+item_data = ExtResource("3_cake_data")
+is_dropped_inventory_item = false
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1673485540]
 texture = ExtResource("1_fnqhu")
 
-[node name="Area2D" type="Area2D" parent="." unique_id=549097532 groups=["hp"]]
-position = Vector2(-9, 66)
-collision_layer = 5
-collision_mask = 5
-script = ExtResource("2_fnqhu")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=385988396]
-position = Vector2(10, -68)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(1, -2)
 rotation = -1.5557593
-shape = SubResource("CapsuleShape2D_khg8s")
+shape = SubResource("CakePickupShape")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1891170666]
-position = Vector2(1.0000005, -3.0000005)
-rotation = -1.5722061
-shape = SubResource("CapsuleShape2D_fnqhu")
-
-[node name="Marker2D" type="Marker2D" parent="." unique_id=1435186068]
+[node name="Marker2D" type="Marker2D" parent="."]
 position = Vector2(0, 38)
-
