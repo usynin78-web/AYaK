@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://bi7xgl5g42ctw" path="res://objects/Торт, от которого у меня оргазм.webp" id="1_2vdag"]
 [ext_resource type="Script" uid="uid://c22nhrox6ttru" path="res://UI/invetory/item/item_data.gd" id="1_fx8pn"]
+[ext_resource type="Resource" path="res://UI/invetory/item/cake_behavior.tres" id="2_behavior"]
 
 [resource]
 script = ExtResource("1_fx8pn")
@@ -9,4 +10,5 @@ item_id = "cake"
 item_name = "Торт"
 description = "Вкусный торт."
 icon = ExtResource("1_2vdag")
+behavior = ExtResource("2_behavior")
 metadata/_custom_type_script = "uid://c22nhrox6ttru"
