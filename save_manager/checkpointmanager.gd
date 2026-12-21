@@ -220,6 +220,7 @@ func restore_dropped_cakes(world: Node2D) -> void:
 		if world_item == null:
 			continue
 		world_item.item_data = item_data
+		world_item.item_resource_path = item_path
 		world.add_child(world_item)
 		world_item.global_position = Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0)))
 
