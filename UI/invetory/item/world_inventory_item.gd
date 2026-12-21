@@ -111,7 +111,8 @@ func _remove_from_world() -> void:
 		CheckpointManager.unregister_dropped_item(resource_path, global_position)
 		CheckpointManager.unregister_dropped_cake(get_parent().global_position if get_parent() is Node2D else global_position) # Позиция сохранена у корня cake.tscn.
 	else:
-		CheckpointManager.removed_objects[unique_id] = true
+		# Сразу записываем исчезновение на диск, а не ждём конца игрового дня.
+		CheckpointManager.save_removed_object(unique_id)
 		# Сюжетный торт — дочерний Area2D внутри StaticBody2D.
 		# Удаляем корневой объект целиком, иначе спрайт и физическая коллизия останутся.
 		var world_root := get_parent()
