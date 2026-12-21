@@ -48,13 +48,13 @@ func _process(_delta: float) -> void:
 	# Подсказки располагаются рядом с игроком, одна под другой.
 	var world_pos: Vector2 = player.global_position + Vector2(0, -150)
 	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * world_pos
-	eat_prompt.position = screen_pos + Vector2(-100, -40)
+	use_prompt.position = screen_pos + Vector2(-100, -40)
 	pickup_prompt.position = screen_pos + Vector2(-100, 40)
 
 	var hp: Node = _find_health_component(player)
 	# Явно указываем bool, чтобы Godot не пытался вывести тип из выражения.
 	var can_eat: bool = hp != null and hp.current_health < hp.max_health
-	eat_prompt.visible = can_eat
+	use_prompt.visible = can_eat
 	pickup_prompt.visible = true
 
 	# Пока открыт инвентарь, A/X/Y управляют им и не должны действовать на торт в мире.
@@ -91,7 +91,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if player_inside:
 		pickup_prompt.visible = true
 		var hp: Node = _find_health_component(player)
-		eat_prompt.visible = hp != null and hp.current_health < hp.max_health
+		use_prompt.visible = hp != null and hp.current_health < hp.max_health
 
 
 func _on_body_exited(body: Node2D) -> void:
@@ -99,7 +99,7 @@ func _on_body_exited(body: Node2D) -> void:
 		player_inside = false
 		player = null
 		action_menu_open = false
-		eat_prompt.visible = false
+		use_prompt.visible = false
 		pickup_prompt.visible = false
 
 
@@ -149,7 +149,7 @@ func _create_prompts() -> void:
 	prompt_layer.name = "ActionPrompts"
 	add_child(prompt_layer)
 
-	eat_prompt = _create_prompt(
+	use_prompt = _create_prompt(
 		preload("res://Gameplay object button/Ebutton.svg"),
 		"Использовать"
 	)
@@ -158,9 +158,9 @@ func _create_prompts() -> void:
 		"Взять"
 	)
 
-	prompt_layer.add_child(eat_prompt)
+	prompt_layer.add_child(use_prompt)
 	prompt_layer.add_child(pickup_prompt)
-	eat_prompt.visible = false
+	use_prompt.visible = false
 	pickup_prompt.visible = false
 
 
