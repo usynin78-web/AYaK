@@ -1062,9 +1062,12 @@ func _rotate_selected_item() -> void:
 		if cell_owner[cell] >= 0:
 			return # Не поворачиваем, если новая форма занята.
 	var count: int = slots[origin].item_count
+	# ItemData — общий Resource. Дублируем его, чтобы поворот экземпляра
+	# в инвентаре не менял базовый .tres и другие предметы этого типа.
+	var rotated_item := item.duplicate() as ItemData
+	rotated_item.slot_size = new_cells
 	_clear_item(origin)
-	item.slot_size = new_cells
-	_place(origin, item, count, true)
+	_place(origin, rotated_item, count, true)
 	_save_state()
 	selected_slot_index = origin
 	if visible:
@@ -1080,6 +1083,12 @@ func _get_item_cells(origin: int) -> Vector2i:
 func _on_slot_item_dropped(from_index: int, to_index: int, grab_index: int) -> void:
 	_hide_action_menu()
 	move_item(from_index, to_index, grab_index)
+
+
+# Публичная синхронизация для CheckpointManager перед сохранением дня.
+# Считывает фактическое состояние ячеек прямо перед записью файла.
+func sync_inventory_state() -> void:
+	_save_state()
 
 
 # Запоминает содержимое инвентаря, чтобы оно пережило перезагрузку сцены.
