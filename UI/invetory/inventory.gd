@@ -297,13 +297,16 @@ func _create_action_menu() -> void:
 	add_child(action_menu)
 
 	# В меню инвентаря оставляем только текст действий, без декоративных картинок клавиш.
+	var inspect_button := _create_action_prompt("Осмотреть")
 	var use_button := _create_action_prompt("Использовать")
 	var drop_button := _create_action_prompt("Выбросить")
 	# Теперь действие выбирается кликом по кнопке, а не запоминанием клавиши.
 	var move_button := _create_action_prompt("Переместить")
+	inspect_button.pressed.connect(inspect_selected_item)
 	use_button.pressed.connect(use_selected_item)
 	drop_button.pressed.connect(_drop_inventory_item)
 	move_button.pressed.connect(_start_gamepad_move)
+	action_menu.add_child(inspect_button)
 	action_menu.add_child(use_button)
 	action_menu.add_child(drop_button)
 	action_menu.add_child(move_button)
@@ -601,6 +604,24 @@ func _hide_action_menu() -> void:
 			and selected_slot_index != ghost_slot_index:
 		slots[selected_slot_index].hide_frame()
 	selected_slot_index = -1
+
+
+# Показывает текстовое описание выбранного предмета в отдельном окне.
+func inspect_selected_item() -> void:
+	var slot: Button = _get_selected_slot()
+	if slot == null or slot.item == null:
+		return
+
+	var dialog := AcceptDialog.new()
+	dialog.title = slot.item.item_name
+	dialog.dialog_text = slot.item.description if not slot.item.description.is_empty() else "Описание отсутствует."
+	dialog.dialog_text = tr(dialog.dialog_text)
+	dialog.ok_button_text = "Закрыть"
+	dialog.min_size = Vector2(420, 220)
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 
 # Использует выбранный предмет через его ItemBehavior.
