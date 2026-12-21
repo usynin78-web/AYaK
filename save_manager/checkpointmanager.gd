@@ -241,6 +241,25 @@ func restore_dropped_cakes(world: Node2D) -> void:
 		world.add_child(cake)
 		cake.global_position = pos
 
+# Сохраняет удаление сюжетного предмета сразу, не дожидаясь конца дня.
+# Загружает текущий файл и меняет только список removed_objects,
+# чтобы не затереть здоровье, инвентарь и остальные данные чекпоинта.
+func save_removed_object(object_id: String) -> void:
+	if object_id.is_empty():
+		return
+
+	removed_objects[object_id] = true
+	var config := ConfigFile.new()
+	config.load(SAVE_FILE)
+	config.set_value("world", "removed_objects", removed_objects)
+
+	var err := config.save(SAVE_FILE)
+	if err != OK:
+		push_error("Не удалось сохранить удаление объекта: " + object_id)
+	else:
+		print("Удаление объекта сохранено: ", object_id)
+
+
 # Сохраняет позицию, здоровье, мотивацию и текущий день.
 func save_checkpoint(pos: Vector2, hp: int) -> void:
 	# Перед записью чекпоинта забираем актуальную сетку у живого инвентаря.
