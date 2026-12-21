@@ -504,7 +504,7 @@ func _position_player_item_prompts(delta: float = 0.0) -> void:
 
 func _inventory_has_item() -> bool:
 	for slot in slots:
-		if slot.item != null and slot.item.item_id == "item":
+		if slot.item != null and slot.item.item_id == "cake":
 			return true
 	return false
 
@@ -512,7 +512,7 @@ func _inventory_has_item() -> bool:
 # Находит ячейку с тортом для действия из подсказок возле игрока.
 func _get_first_item_slot() -> Button:
 	for slot in slots:
-		if slot.item != null and slot.item.item_id == "item":
+		if slot.item != null and slot.item.item_id == "cake":
 			return slot
 	return null
 
