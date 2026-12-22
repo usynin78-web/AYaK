@@ -59,8 +59,8 @@ func _input(event: InputEvent) -> void:
 		return
 
 	var inventory: Node = get_tree().get_first_node_in_group("inventory")
-	if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
-		inventory.toggle_player_cake_prompts()
+	if inventory != null and inventory.has_method("toggle_player_item_prompts"):
+		inventory.toggle_player_item_prompts()
 		get_viewport().set_input_as_handled()
 
 
@@ -99,8 +99,8 @@ func _physics_process(delta: float) -> void:
 	# R3 заменяет ПКМ по Кирчику: открывает контекстные подсказки предметов.
 	if InputMap.has_action("player_item_prompts") and Input.is_action_just_pressed("player_item_prompts"):
 		var inventory: Node = get_tree().get_first_node_in_group("inventory")
-		if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
-			inventory.toggle_player_cake_prompts()
+		if inventory != null and inventory.has_method("toggle_player_item_prompts"):
+			inventory.toggle_player_item_prompts()
 
 	# Когда открыт инвентарь, крестовина управляет его фокусом,
 	# а не перемещает Кира по комнате.

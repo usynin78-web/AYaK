@@ -5,10 +5,6 @@ extends Area2D
 # Уникальный ID торта, чтобы сохранять факт его использования.
 var unique_id := ""
 
-# Сколько здоровья и мотивации восстанавливает торт.
-@export var heal_amount: int = 25
-@export var motivation_heal_amount: int = 15
-
 # Удалять торт из мира после съедения или подбора.
 @export var destroy_after_heal: bool = true
 
@@ -19,12 +15,12 @@ var unique_id := ""
 var player: CharacterBody2D = null
 var player_inside := false
 var _is_used := false
-# Меню действий открывается ПКМ по торту рядом с игроком.
+# Меню взаимодействия открывается ПКМ по предмету рядом с игроком.
 var action_menu_open := false
 
-# Подсказки действий создаются кодом, чтобы не требовать ручной настройки узлов.
+# Подсказки взаимодействия создаются кодом, чтобы не требовать ручной настройки узлов.
 var prompt_layer: CanvasLayer
-var eat_prompt: Control
+var use_prompt: Control
 var pickup_prompt: Control
 
 
@@ -52,13 +48,13 @@ func _process(_delta: float) -> void:
 	# Подсказки располагаются рядом с игроком, одна под другой.
 	var world_pos: Vector2 = player.global_position + Vector2(0, -150)
 	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * world_pos
-	eat_prompt.position = screen_pos + Vector2(-100, -40)
+	use_prompt.position = screen_pos + Vector2(-100, -40)
 	pickup_prompt.position = screen_pos + Vector2(-100, 40)
 
 	var hp: Node = _find_health_component(player)
 	# Явно указываем bool, чтобы Godot не пытался вывести тип из выражения.
 	var can_eat: bool = hp != null and hp.current_health < hp.max_health
-	eat_prompt.visible = can_eat
+	use_prompt.visible = can_eat
 	pickup_prompt.visible = true
 
 	# Пока открыт инвентарь, A/X/Y управляют им и не должны действовать на торт в мире.
@@ -66,11 +62,11 @@ func _process(_delta: float) -> void:
 		return
 
 	# Подсказки и действия доступны сразу при нахождении рядом с тортом.
-	# E — съесть, Q — подобрать. ПКМ больше не блокирует взаимодействие.
+	# E — использовать, Q — подобрать. ПКМ больше не блокирует взаимодействие.
 	if can_eat and Input.is_action_just_pressed("interact"):
-		_eat_cake(player)
+		_use_world_item(player)
 	elif Input.is_action_just_pressed("pickup_item"):
-		_pick_up_to_inventory()
+		_pick_up_item_to_inventory()
 
 
 func _is_inventory_open() -> bool:
@@ -95,7 +91,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if player_inside:
 		pickup_prompt.visible = true
 		var hp: Node = _find_health_component(player)
-		eat_prompt.visible = hp != null and hp.current_health < hp.max_health
+		use_prompt.visible = hp != null and hp.current_health < hp.max_health
 
 
 func _on_body_exited(body: Node2D) -> void:
@@ -103,33 +99,23 @@ func _on_body_exited(body: Node2D) -> void:
 		player_inside = false
 		player = null
 		action_menu_open = false
-		eat_prompt.visible = false
+		use_prompt.visible = false
 		pickup_prompt.visible = false
 
 
-# Съедает торт и восстанавливает показатели персонажа.
-func _eat_cake(body: Node2D) -> void:
-	var health_component: Node = _find_health_component(body)
-	var motivation_component: Node = _find_motivation_component(body)
-
-	# По условию действие доступно только при неполном HP.
-	if health_component == null or health_component.current_health >= health_component.max_health:
+# Передаёт действие в ItemBehavior. Мировой объект отвечает за взаимодействие
+# и удаление после успешного использования.
+func _use_world_item(body: Node2D) -> void:
+	if item_data == null or item_data.behavior == null:
 		return
 
-	var health_before: int = health_component.current_health
-	health_component.heal(heal_amount)
-
-	if motivation_component != null:
-		motivation_component.change_motivation(motivation_heal_amount)
-
-	print("Кир восстановил ", health_component.current_health - health_before, " HP")
-
-	if destroy_after_heal:
-		_remove_cake()
+	if item_data.behavior.use_item(body, item_data):
+		if destroy_after_heal:
+			_remove_cake()
 
 
-# Подбирает торт в инвентарь по Q.
-func _pick_up_to_inventory() -> void:
+# Передаёт ItemData предмета в инвентарь.
+func _pick_up_item_to_inventory() -> void:
 	var inventory := get_tree().get_first_node_in_group("inventory")
 	if inventory == null or item_data == null:
 		return
@@ -163,18 +149,18 @@ func _create_prompts() -> void:
 	prompt_layer.name = "ActionPrompts"
 	add_child(prompt_layer)
 
-	eat_prompt = _create_prompt(
+	use_prompt = _create_prompt(
 		preload("res://Gameplay object button/Ebutton.svg"),
-		"Съесть"
+		"Использовать"
 	)
 	pickup_prompt = _create_prompt(
 		preload("res://Gameplay object button/Qbutton.svg"),
 		"Взять"
 	)
 
-	prompt_layer.add_child(eat_prompt)
+	prompt_layer.add_child(use_prompt)
 	prompt_layer.add_child(pickup_prompt)
-	eat_prompt.visible = false
+	use_prompt.visible = false
 	pickup_prompt.visible = false
 
 

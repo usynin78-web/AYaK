@@ -350,8 +350,8 @@ func _toggle_player_item_prompts() -> void:
 	# На телефоне кнопка ПКМ открывает тот же контекст предмета у Кира,
 	# что и правая кнопка мыши на ПК, без имитации положения курсора.
 	var inventory := get_tree().get_first_node_in_group("inventory")
-	if inventory != null and inventory.has_method("toggle_player_cake_prompts"):
-		inventory.toggle_player_cake_prompts()
+	if inventory != null and inventory.has_method("toggle_player_item_prompts"):
+		inventory.toggle_player_item_prompts()
 
 
 func _press_button(button: Dictionary) -> void:

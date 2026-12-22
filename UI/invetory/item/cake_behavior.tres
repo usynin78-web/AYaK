@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CakeBehavior" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://UI/invetory/item/cake_behavior.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+heal_amount = 25
+motivation_heal_amount = 15
