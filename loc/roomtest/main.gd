@@ -1,6 +1,6 @@
 extends Node2D
 
-const PSEUDO_3D_CONTROLLER := preload("res://loc/roomtest/pseudo_3d_controller.gd")
+const PSEUDO_3D_ROOM := preload("res://loc/roomtest/pseudo_3d_room_layers.gd")
 
 @onready var fade_anim: AnimationPlayer = $FadeLayer/AnimationPlayer
 @onready var player: Node = $c3
@@ -19,9 +19,9 @@ func _ready() -> void:
 	CheckpointManager.restore_dropped_cakes(self)
 
 	# Псевдо-3D для фона комнаты. Включается в настройках графики.
-	var room_background := get_node_or_null("Node2D/TextureRect") as CanvasItem
+	var room_background := get_node_or_null("Node2D/TextureRect") as Control
 	if room_background != null:
-		var pseudo_3d := PSEUDO_3D_CONTROLLER.new()
+		var pseudo_3d := PSEUDO_3D_ROOM.new()
 		pseudo_3d.name = "Pseudo3DController"
 		add_child(pseudo_3d)
 		pseudo_3d.setup(room_background)
