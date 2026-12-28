@@ -28,11 +28,16 @@ var _layers_root: Node2D
 var _material: ShaderMaterial
 var _blend: float = 0.0
 var _shift := Vector2.ZERO
+# Визуальные узлы предметов и NPC: их физические позиции не меняем,
+# только сдвигаем отображение, чтобы коллизии и навигация остались прежними.
+var _world_visuals: Dictionary = {}
+var _room_root: Node2D
 
 
 # Подключает цельный фон комнаты (TextureRect) и следит за настройкой режима.
 func setup(background: Control) -> void:
 	_background = background
+	_room_root = background.get_parent() as Node2D
 	if not SettingsManager.pseudo_3d_changed.is_connected(_on_mode_changed):
 		SettingsManager.pseudo_3d_changed.connect(_on_mode_changed)
 
@@ -60,6 +65,9 @@ func _process(_delta: float) -> void:
 	# Положение слоёв пересчитывается каждый кадр без сглаживания и инерции.
 	if SettingsManager.pseudo_3d and _material != null:
 		_update_shift()
+		_update_world_visuals()
+	else:
+		_restore_world_visuals()
 
 
 # Создаёт слои при первом включении и показывает их вместо цельного фона.
@@ -72,6 +80,7 @@ func _enter_pseudo_3d() -> void:
 	_layers_root.visible = true
 	_background.visible = false
 	_update_shift()
+	_update_world_visuals()
 
 
 func _create_layers() -> bool:
@@ -135,3 +144,75 @@ func _update_shift() -> void:
 	# Целевое значение применяется сразу, без плавного догоняющего движения.
 	_shift = Vector2(-offset.x * max_shift.x, -offset.y * max_shift.y)
 	_material.set_shader_parameter("shift", _shift * _blend)
+
+
+# Обновляет перспективный сдвиг визуальных частей предметов, NPC и декора.
+# Физические корни и коллизии остаются на исходных координатах, поэтому
+# взаимодействие, навигация и столкновения не ломаются.
+func _update_world_visuals() -> void:
+	if _room_root == null or _background == null:
+		return
+
+	# Сканируем комнату, чтобы подхватывать и динамически появившиеся предметы.
+	var visuals: Array[Node2D] = []
+	_collect_visual_nodes(_room_root, visuals)
+	var room_rect: Rect2 = _background.get_global_rect()
+	if room_rect.size.x <= 0.0 or room_rect.size.y <= 0.0:
+		return
+
+	for visual in visuals:
+		if not is_instance_valid(visual) or visual == _layers_root:
+			continue
+		if not _world_visuals.has(visual):
+			_world_visuals[visual] = Vector2.ZERO
+
+		# Убираем сдвиг предыдущего кадра, чтобы не накапливать смещение.
+		var previous_offset: Vector2 = _world_visuals[visual]
+		visual.global_position -= previous_offset
+
+		var uv := (visual.global_position - room_rect.position) / room_rect.size
+		var q := _depth_ratio(uv)
+		var weight := clampf((q - edge_depth) / (1.0 - edge_depth), 0.0, 1.0)
+		# Слои фона смещаются в экранных пикселях; предметы получают такой же
+		# сдвиг, но с коэффициентом своей глубины в комнате.
+		var new_offset := _shift * room_rect.size * weight * _blend
+		visual.global_position += new_offset
+		_world_visuals[visual] = new_offset
+
+
+# Собирает Sprite2D и AnimatedSprite2D по всей комнате, включая дочерние сцены.
+func _collect_visual_nodes(node: Node, result: Array[Node2D]) -> void:
+	# Сам псевдо-3D фон уже двигается шейдером, не применяем к нему второй сдвиг.
+	if node == _layers_root:
+		return
+	for child in node.get_children():
+		if child is Sprite2D or child is AnimatedSprite2D:
+			result.append(child as Node2D)
+		_collect_visual_nodes(child, result)
+
+
+# Определяет глубину точки относительно задней стены и точки схода.
+func _depth_ratio(uv: Vector2) -> float:
+	var inner := Vector4(
+		inner_rect_px.position.x / 2560.0,
+		inner_rect_px.position.y / 1783.0,
+		inner_rect_px.end.x / 2560.0,
+		inner_rect_px.end.y / 1783.0
+	)
+	var vanishing := Vector2((inner.x + inner.z) * 0.5, (inner.y + inner.w) * 0.5)
+	var d := uv - vanishing
+	var tx := 100000.0
+	var ty := 100000.0
+	if absf(d.x) > 0.00001:
+		tx = ((inner.z if d.x > 0.0 else inner.x) - vanishing.x) / d.x
+	if absf(d.y) > 0.00001:
+		ty = ((inner.w if d.y > 0.0 else inner.y) - vanishing.y) / d.y
+	return clampf(minf(tx, ty), 0.0, 1.0)
+
+
+# При выключении режима возвращает предметы и NPC к обычному отображению 2D.
+func _restore_world_visuals() -> void:
+	for visual in _world_visuals.keys():
+		if is_instance_valid(visual):
+			visual.global_position -= _world_visuals[visual]
+	_world_visuals.clear()
