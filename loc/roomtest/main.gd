@@ -21,10 +21,13 @@ func _ready() -> void:
 	# Псевдо-3D для фона комнаты. Включается в настройках графики.
 	var room_background := get_node_or_null("Node2D/TextureRect") as Control
 	if room_background != null:
-		var pseudo_3d := PSEUDO_3D_ROOM.new()
-		pseudo_3d.name = "Pseudo3DController"
-		add_child(pseudo_3d)
-		pseudo_3d.setup(room_background)
+		# Контроллер уже находится в сцене, чтобы его @export-параметры
+		# можно было настраивать в инспекторе. В режиме 2D он фон не меняет.
+		var pseudo_3d := get_node_or_null("Pseudo3DController") as Node
+		if pseudo_3d != null:
+			pseudo_3d.setup(room_background)
+		else:
+			push_warning("Не найден узел Pseudo3DController в сцене комнаты.")
 
 
 func _process(_delta: float) -> void:
