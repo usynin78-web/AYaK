@@ -19,9 +19,11 @@ const LAYER_PATHS: Array[String] = [
 # точку схода и глубину. Если перерисуете слои, поправьте значения здесь.
 @export var inner_rect_px: Rect2 = Rect2(699, 467, 1155, 568)
 # Максимальный сдвиг задней стены в долях размера картинки (по X и по Y).
-@export var max_shift: Vector2 = Vector2(0.025, 0.015)
+@export var max_shift: Vector2 = Vector2(0.07, 0.055)
 # Скорость плавного включения и слежения за игроком.
-@export var smoothing: float = 5.0
+@export_range(0.0, 0.9, 0.01) var edge_depth: float = 0.22
+# Плавность движения фона за игроком и мягкого включения режима.
+@export var smoothing: float = 4.0
 
 var _background: Control
 var _layers_root: Node2D
@@ -95,6 +97,7 @@ func _create_layers() -> bool:
 	_material.shader = LAYER_SHADER
 	var inner := inner_rect_px
 	_material.set_shader_parameter("vanishing_point", (inner.position + inner.size * 0.5) / size)
+	_material.set_shader_parameter("edge_depth", edge_depth)
 	_material.set_shader_parameter("inner_rect", Vector4(
 		inner.position.x / size.x,
 		inner.position.y / size.y,
@@ -124,9 +127,13 @@ func _update_shift(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	var offset := Vector2.ZERO
 	if player != null:
+		# Marker2D у C3 расположен у ног. Берём его, чтобы позиция фона
+		# совпадала с точкой, по которой персонаж сортируется по z_index.
+		var feet_marker := player.get_node_or_null("Marker2D") as Node2D
+		var player_reference := feet_marker.global_position if feet_marker != null else player.global_position
 		var rect: Rect2 = _background.get_global_rect()
 		if rect.size.x > 0.0 and rect.size.y > 0.0:
-			var normalized := (player.global_position - rect.position) / rect.size
+			var normalized := (player_reference - rect.position) / rect.size
 			offset = ((normalized - Vector2(0.5, 0.5)) * 2.0).clamp(Vector2(-1, -1), Vector2(1, 1))
 
 	var target := Vector2(-offset.x * max_shift.x, -offset.y * max_shift.y)
