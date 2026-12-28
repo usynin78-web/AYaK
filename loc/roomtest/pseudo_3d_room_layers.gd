@@ -45,22 +45,22 @@ func setup(background: Control) -> void:
 
 
 func _on_mode_changed(enabled: bool) -> void:
+	# Включаем/выключаем все слои в одном кадре, без постепенного нарастания.
+	_blend = 1.0 if enabled else 0.0
 	if enabled:
 		_enter_pseudo_3d()
+	else:
+		if _layers_root != null:
+			_layers_root.visible = false
+		_background.visible = true
 
 
 func _process(delta: float) -> void:
 	if _background == null:
 		return
 
-	var target := 1.0 if SettingsManager.pseudo_3d else 0.0
-	_blend = move_toward(_blend, target, delta * smoothing * 0.5)
-
-	# Режим 2D полностью восстановлен: возвращаем цельный фон, слои прячем.
-	if _blend <= 0.0 and not SettingsManager.pseudo_3d:
-		if _layers_root != null and _layers_root.visible:
-			_layers_root.visible = false
-			_background.visible = true
+	# Переключение режима уже мгновенно обработано сигналом; здесь только обновляем параллакс.
+	if not SettingsManager.pseudo_3d:
 		return
 
 	if _material != null:
