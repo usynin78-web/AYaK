@@ -16,6 +16,17 @@ func _ready() -> void:
 	# Восстанавливаем торты, выброшенные в предыдущие игровые дни.
 	CheckpointManager.restore_dropped_cakes(self)
 
+	# Псевдо-3D для фона комнаты. Включается в настройках графики.
+	var room_background := get_node_or_null("Node2D/TextureRect") as Control
+	if room_background != null:
+		# Контроллер уже находится в сцене, чтобы его @export-параметры
+		# можно было настраивать в инспекторе. В режиме 2D он фон не меняет.
+		var pseudo_3d := get_node_or_null("Pseudo3DController") as Node
+		if pseudo_3d != null:
+			pseudo_3d.setup(room_background)
+		else:
+			push_warning("Не найден узел Pseudo3DController в сцене комнаты.")
+
 
 func _process(_delta: float) -> void:
 	# Ловим ESC и Select через InputMap (ui_cancel).
