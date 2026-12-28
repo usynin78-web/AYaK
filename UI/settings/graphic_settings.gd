@@ -25,6 +25,9 @@ func show_settings() -> void:
 	var limit_button := _add_setting(tr("Ограничение FPS"), _get_fps_limit_name())
 	limit_button.pressed.connect(func(): _toggle_fps_limit(limit_button))
 
+	var mode_button := _add_setting(tr("Режим картинки"), _get_picture_mode_name())
+	mode_button.pressed.connect(func(): _toggle_picture_mode(mode_button))
+
 
 # Безопасно очищает контейнер.
 func _clear_settings() -> void:
@@ -64,3 +67,13 @@ func _toggle_fps_limit(button: Button) -> void:
 func _get_fps_limit_name() -> String:
 	var limit: int = SettingsManager.fps_limit
 	return tr("Без ограничений") if limit == 0 else str(limit)
+
+
+# Переключает обычный 2D и псевдо-3D комнаты, чтобы режимы можно было сравнить.
+func _toggle_picture_mode(button: Button) -> void:
+	SettingsManager.set_pseudo_3d(not SettingsManager.pseudo_3d)
+	button.text = _get_picture_mode_name()
+
+
+func _get_picture_mode_name() -> String:
+	return tr("Псевдо-3D") if SettingsManager.pseudo_3d else tr("2D")

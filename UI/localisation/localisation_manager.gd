@@ -80,4 +80,6 @@ func _register_runtime_translations() -> void:
 	english.add_message("Съесть", "Eat")
 	english.add_message("Взять", "Pick up")
 	english.add_message("Выбросить", "Drop")
+	english.add_message("Режим картинки", "Picture mode")
+	english.add_message("Псевдо-3D", "Pseudo-3D")
 	TranslationServer.add_translation(english)

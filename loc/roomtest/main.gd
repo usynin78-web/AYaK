@@ -1,5 +1,7 @@
 extends Node2D
 
+const PSEUDO_3D_CONTROLLER := preload("res://loc/roomtest/pseudo_3d_controller.gd")
+
 @onready var fade_anim: AnimationPlayer = $FadeLayer/AnimationPlayer
 @onready var player: Node = $c3
 @onready var player_health: Node = $c3/HealthComponent
@@ -15,6 +17,14 @@ func _ready() -> void:
 
 	# Восстанавливаем торты, выброшенные в предыдущие игровые дни.
 	CheckpointManager.restore_dropped_cakes(self)
+
+	# Псевдо-3D для фона комнаты. Включается в настройках графики.
+	var room_background := get_node_or_null("Node2D/TextureRect") as CanvasItem
+	if room_background != null:
+		var pseudo_3d := PSEUDO_3D_CONTROLLER.new()
+		pseudo_3d.name = "Pseudo3DController"
+		add_child(pseudo_3d)
+		pseudo_3d.setup(room_background)
 
 
 func _process(_delta: float) -> void:
