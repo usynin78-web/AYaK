@@ -3,13 +3,13 @@ extends Node
 # Общий файл пользовательских настроек.
 const CONFIG_PATH := "user://settings.cfg"
 
-# Сигнал уведомляет контроллер комнаты о переключении псевдо-3D.
+# Сообщает сцене, что режим картинки сменился.
 signal pseudo_3d_changed(enabled: bool)
 
 # Настройки графики.
 var show_fps: bool = true
 var fps_limit: int = 60
-# По умолчанию режим выключен, чтобы игра запускалась в обычном 2D на всех устройствах.
+# Режим картинки: false — обычный 2D, true — псевдо-3D комнаты.
 var pseudo_3d: bool = false
 
 # Настройки экрана.
@@ -96,19 +96,18 @@ func save_settings() -> void:
 		push_warning("Не удалось сохранить настройки: %s" % error)
 
 
-# Меняет режим псевдо-3D, сохраняет его и сообщает контроллеру комнаты.
+# Вызывается после изменения отдельного параметра.
+func set_show_fps(value: bool) -> void:
+	show_fps = value
+	save_settings()
+
+
 func set_pseudo_3d(value: bool) -> void:
 	if pseudo_3d == value:
 		return
 	pseudo_3d = value
 	save_settings()
 	pseudo_3d_changed.emit(pseudo_3d)
-
-
-# Вызывается после изменения отдельного параметра.
-func set_show_fps(value: bool) -> void:
-	show_fps = value
-	save_settings()
 
 
 func set_fps_limit(value: int) -> void:

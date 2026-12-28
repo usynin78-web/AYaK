@@ -664,11 +664,14 @@ func _drop_inventory_item() -> void:
 	if player == null or world == null:
 		return
 
-	var world_item := WORLD_ITEM_SCENE.instantiate() as WorldInventoryItem
+	# Сцена предмета имеет корень Area2D. Не ссылаемся на class_name,
+	# чтобы парсер не зависел от глобальной регистрации пользовательского класса.
+	var world_item: Area2D = WORLD_ITEM_SCENE.instantiate() as Area2D
 	if world_item == null:
 		return
-	world_item.item_data = slot.item
-	world_item.item_resource_path = str(slot.item.get_meta("inventory_resource_path", slot.item.resource_path))
+	var item_resource_path: String = str(slot.item.get_meta("inventory_resource_path", slot.item.resource_path))
+	world_item.set("item_data", slot.item)
+	world_item.set("item_resource_path", item_resource_path)
 	world.add_child(world_item)
 
 	# Используем существующую проверку свободной позиции и форму новой мировой сцены.
@@ -682,13 +685,13 @@ func _drop_inventory_item() -> void:
 	var sprite := world_item.get_node_or_null("Sprite2D") as Sprite2D
 	if sprite != null:
 		sprite.position = Vector2(0, -35)
-# Создаёт анимацию подпрыгивания предмета после выбрасывания.
-	var tween := world_item.create_tween()
-	tween.tween_property(sprite, "position", Vector2.ZERO, 0.22)
-	tween.set_trans(Tween.TRANS_BOUNCE)
-	tween.set_ease(Tween.EASE_OUT)
+		# Создаём анимацию подпрыгивания предмета после выбрасывания.
+		var tween: Tween = world_item.create_tween()
+		tween.tween_property(sprite, "position", Vector2.ZERO, 0.22)
+		tween.set_trans(Tween.TRANS_BOUNCE)
+		tween.set_ease(Tween.EASE_OUT)
 
-	CheckpointManager.register_dropped_item(world_item.item_resource_path, drop_position)
+	CheckpointManager.register_dropped_item(item_resource_path, drop_position)
 	_consume_one_from_slot(slot)
 
 # Ищет свободную позицию, проверяя реальную CollisionShape2D предмета.

@@ -25,9 +25,8 @@ func show_settings() -> void:
 	var limit_button := _add_setting(tr("Ограничение FPS"), _get_fps_limit_name())
 	limit_button.pressed.connect(func(): _toggle_fps_limit(limit_button))
 
-	# Переключатель псевдо-3D: сохраняет выбор и уведомляет контроллер комнаты.
-	var pseudo_3d_button := _add_setting(tr("Псевдо-3D комнаты"), _get_pseudo_3d_name())
-	pseudo_3d_button.pressed.connect(func(): _toggle_pseudo_3d(pseudo_3d_button))
+	var mode_button := _add_setting(tr("Режим картинки"), _get_picture_mode_name())
+	mode_button.pressed.connect(func(): _toggle_picture_mode(mode_button))
 
 
 # Безопасно очищает контейнер.
@@ -70,12 +69,11 @@ func _get_fps_limit_name() -> String:
 	return tr("Без ограничений") if limit == 0 else str(limit)
 
 
-# Переключает псевдо-3D и обновляет подпись кнопки.
-func _toggle_pseudo_3d(button: Button) -> void:
+# Переключает обычный 2D и псевдо-3D комнаты, чтобы режимы можно было сравнить.
+func _toggle_picture_mode(button: Button) -> void:
 	SettingsManager.set_pseudo_3d(not SettingsManager.pseudo_3d)
-	button.text = _get_pseudo_3d_name()
+	button.text = _get_picture_mode_name()
 
 
-# Показывает текущее состояние эффекта.
-func _get_pseudo_3d_name() -> String:
-	return tr("Вкл.") if SettingsManager.pseudo_3d else tr("Выкл.")
+func _get_picture_mode_name() -> String:
+	return tr("Псевдо-3D") if SettingsManager.pseudo_3d else tr("2D")
