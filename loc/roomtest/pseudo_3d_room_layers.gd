@@ -182,6 +182,9 @@ func _update_world_visuals() -> void:
 
 # Собирает Sprite2D и AnimatedSprite2D по всей комнате, включая дочерние сцены.
 func _collect_visual_nodes(node: Node, result: Array[Node2D]) -> void:
+	# Сам псевдо-3D фон уже двигается шейдером, не применяем к нему второй сдвиг.
+	if node == _layers_root:
+		return
 	for child in node.get_children():
 		if child is Sprite2D or child is AnimatedSprite2D:
 			result.append(child as Node2D)
