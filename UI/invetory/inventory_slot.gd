@@ -245,7 +245,11 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 		return null
 
 	item_drag_started.emit(source)
-	set_drag_preview(_create_drag_preview(source_item, source, at_position))
+
+	# Каждый drag получает отдельный preview. Не сохраняем его в слоте и
+	# не освобождаем вручную: Godot сам управляет жизненным циклом drag preview.
+	var drag_preview: Control = _create_drag_preview(source_item, source, at_position)
+	set_drag_preview(drag_preview)
 
 	return {
 		"type": DRAG_TYPE,
