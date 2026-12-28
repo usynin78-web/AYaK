@@ -22,8 +22,6 @@ const LAYER_PATHS: Array[String] = [
 @export var max_shift: Vector2 = Vector2(0.07, 0.055)
 # Насколько сильно ближние поверхности участвуют в параллаксе: меньше = глубже выражен эффект.
 @export_range(0.0, 0.9, 0.01) var edge_depth: float = 0.22
-# Плавность движения фона за игроком и мягкого включения режима.
-@export var smoothing: float = 4.0
 
 var _background: Control
 var _layers_root: Node2D
@@ -55,16 +53,13 @@ func _on_mode_changed(enabled: bool) -> void:
 		_background.visible = true
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if _background == null:
 		return
 
-	# Переключение режима уже мгновенно обработано сигналом; здесь только обновляем параллакс.
-	if not SettingsManager.pseudo_3d:
-		return
-
-	if _material != null:
-		_update_shift(delta)
+	# Положение слоёв пересчитывается каждый кадр без сглаживания и инерции.
+	if SettingsManager.pseudo_3d and _material != null:
+		_update_shift()
 
 
 # Создаёт слои при первом включении и показывает их вместо цельного фона.
@@ -76,7 +71,7 @@ func _enter_pseudo_3d() -> void:
 
 	_layers_root.visible = true
 	_background.visible = false
-	_update_shift(0.0)
+	_update_shift()
 
 
 func _create_layers() -> bool:
@@ -122,8 +117,9 @@ func _create_layers() -> bool:
 	return true
 
 
-# Сдвиг задней стены зависит от положения Кира в комнате.
-func _update_shift(delta: float) -> void:
+# Сдвиг задней стены напрямую зависит от текущего положения Кира.
+# Без lerp/сглаживания фон не отстаёт ни при начале, ни при остановке движения.
+func _update_shift() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	var offset := Vector2.ZERO
 	if player != null:
@@ -136,7 +132,6 @@ func _update_shift(delta: float) -> void:
 			var normalized := (player_reference - rect.position) / rect.size
 			offset = ((normalized - Vector2(0.5, 0.5)) * 2.0).clamp(Vector2(-1, -1), Vector2(1, 1))
 
-	var target := Vector2(-offset.x * max_shift.x, -offset.y * max_shift.y)
-	var weight := 1.0 if delta <= 0.0 else 1.0 - exp(-smoothing * delta)
-	_shift = _shift.lerp(target, weight)
+	# Целевое значение применяется сразу, без плавного догоняющего движения.
+	_shift = Vector2(-offset.x * max_shift.x, -offset.y * max_shift.y)
 	_material.set_shader_parameter("shift", _shift * _blend)
