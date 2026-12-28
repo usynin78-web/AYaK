@@ -1,7 +1,5 @@
 extends Node2D
 
-const PSEUDO_3D_ROOM := preload("res://loc/roomtest/pseudo_3d_room_layers.gd")
-
 @onready var fade_anim: AnimationPlayer = $FadeLayer/AnimationPlayer
 @onready var player: Node = $c3
 @onready var player_health: Node = $c3/HealthComponent
