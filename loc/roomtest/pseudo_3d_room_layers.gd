@@ -90,9 +90,15 @@ func _create_layers() -> bool:
 
 	var textures: Array[Texture2D] = []
 	for path in LAYER_PATHS:
-		var texture := load(path) as Texture2D
+		# Сначала проверяем путь, чтобы Godot не печатал ошибку Resource file not found.
+		# Если слои не добавлены в проект, остаётся обычный фон комнаты.
+		if not ResourceLoader.exists(path):
+			push_warning("Псевдо-3D отключён: не найден файл слоя %s" % path)
+			return false
+
+		var texture := ResourceLoader.load(path) as Texture2D
 		if texture == null:
-			push_warning("Не найден слой псевдо-3D: %s" % path)
+			push_warning("Псевдо-3D отключён: файл слоя не является Texture2D: %s" % path)
 			return false
 		textures.append(texture)
 
