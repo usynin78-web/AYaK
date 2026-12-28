@@ -32,20 +32,17 @@ var _shift := Vector2.ZERO
 # только сдвигаем отображение, чтобы коллизии и навигация остались прежними.
 var _world_visuals: Dictionary = {}
 var _room_root: Node2D
-# Последнее состояние режима. Проверяем его напрямую, чтобы контроллер не зависел от сигнала,
-# который может отсутствовать в другой/старой версии Autoload при мобильном экспорте.
-var _last_pseudo_3d: bool = false
 
 
 # Подключает цельный фон комнаты (TextureRect) и следит за настройкой режима.
 func setup(background: Control) -> void:
 	_background = background
 	_room_root = background.get_parent() as Node2D
-	# Не подключаемся к pseudo_3d_changed: режим отслеживается напрямую в _process,
-	# поэтому контроллер не падает, если в мобильном Autoload нет этого сигнала.
-	_last_pseudo_3d = SettingsManager.pseudo_3d
+	if not SettingsManager.pseudo_3d_changed.is_connected(_on_mode_changed):
+		SettingsManager.pseudo_3d_changed.connect(_on_mode_changed)
+
 	# Режим 2D ничего не создаёт и не меняет.
-	if _last_pseudo_3d:
+	if SettingsManager.pseudo_3d:
 		_enter_pseudo_3d()
 		_blend = 1.0
 
@@ -64,12 +61,6 @@ func _on_mode_changed(enabled: bool) -> void:
 func _process(_delta: float) -> void:
 	if _background == null:
 		return
-
-	# Отслеживаем переключение режима напрямую, без сигнала Autoload.
-	# Это также работает, если сигнал отсутствует в мобильной сборке.
-	if SettingsManager.pseudo_3d != _last_pseudo_3d:
-		_last_pseudo_3d = SettingsManager.pseudo_3d
-		_on_mode_changed(_last_pseudo_3d)
 
 	# Положение слоёв пересчитывается каждый кадр без сглаживания и инерции.
 	if SettingsManager.pseudo_3d and _material != null:
