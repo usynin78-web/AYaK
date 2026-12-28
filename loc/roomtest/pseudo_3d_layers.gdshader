@@ -9,7 +9,7 @@ uniform vec2 vanishing_point = vec2(0.4986, 0.4212);
 // Внутренний прямоугольник (границы задней стены): left, top, right, bottom.
 uniform vec4 inner_rect = vec4(0.2730, 0.2619, 0.7239, 0.5799);
 // Глубина на краю кадра (доля от глубины задней стены): там сдвиг почти нулевой.
-uniform float edge_depth : hint_range(0.0, 0.9) = 0.36;
+uniform float edge_depth : hint_range(0.0, 0.9) = 0.22;
 // Сдвиг задней стены в UV. Ближние части сдвигаются меньше, край кадра неподвижен.
 uniform vec2 shift = vec2(0.0);
 

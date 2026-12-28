@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://d1iyo0wokvbke"]
 
 [ext_resource type="Script" uid="uid://y7ymu3ojilq3" path="res://loc/roomtest/main.gd" id="1_dn8i6"]
+[ext_resource type="Script" path="res://loc/roomtest/pseudo_3d_room_layers.gd" id="11_pseudo3d"]
 [ext_resource type="PackedScene" uid="uid://ch7xex51hk6aa" path="res://loc/roomtest/room.tscn" id="2_ylkyd"]
 [ext_resource type="PackedScene" uid="uid://b8lfkrsaj8rb3" path="res://animch/c3/c3.tscn" id="3_igtjs"]
 [ext_resource type="PackedScene" uid="uid://cfjm7vprwitbq" path="res://UI/HP/hp.tscn" id="4_0n8at"]
@@ -39,6 +40,9 @@ _data = {
 script = ExtResource("1_dn8i6")
 
 [node name="Node2D" parent="." unique_id=315610404 instance=ExtResource("2_ylkyd")]
+
+[node name="Pseudo3DController" type="Node" parent="."]
+script = ExtResource("11_pseudo3d")
 
 [node name="c3" parent="." unique_id=2008111130 instance=ExtResource("3_igtjs")]
 position = Vector2(982.00006, 584.00006)
