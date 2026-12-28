@@ -3,13 +3,9 @@ extends Node
 # Общий файл пользовательских настроек.
 const CONFIG_PATH := "user://settings.cfg"
 
-# Сигнал сообщает контроллеру комнаты об изменении режима псевдо-3D.
-signal pseudo_3d_changed(enabled: bool)
-
 # Настройки графики.
 var show_fps: bool = true
 var fps_limit: int = 60
-var pseudo_3d: bool = false
 
 # Настройки экрана.
 var resolution: Vector2i = Vector2i(1920, 1080)
@@ -37,7 +33,6 @@ func load_settings() -> void:
 
 	show_fps = bool(config.get_value("graphics", "show_fps", show_fps))
 	fps_limit = int(config.get_value("graphics", "fps_limit", fps_limit))
-	pseudo_3d = bool(config.get_value("graphics", "pseudo_3d", pseudo_3d))
 
 	var saved_resolution: Vector2i = config.get_value("screen", "resolution", resolution)
 	if saved_resolution.x > 0 and saved_resolution.y > 0:
@@ -84,7 +79,6 @@ func save_settings() -> void:
 
 	config.set_value("graphics", "show_fps", show_fps)
 	config.set_value("graphics", "fps_limit", fps_limit)
-	config.set_value("graphics", "pseudo_3d", pseudo_3d)
 
 	config.set_value("screen", "resolution", resolution)
 	config.set_value("screen", "window_mode", window_mode)
@@ -99,15 +93,6 @@ func save_settings() -> void:
 func set_show_fps(value: bool) -> void:
 	show_fps = value
 	save_settings()
-
-
-# Меняет псевдо-3D, сохраняет настройку и уведомляет контроллер комнаты.
-func set_pseudo_3d(value: bool) -> void:
-	if pseudo_3d == value:
-		return
-	pseudo_3d = value
-	save_settings()
-	pseudo_3d_changed.emit(pseudo_3d)
 
 
 func set_fps_limit(value: int) -> void:
