@@ -41,7 +41,7 @@ script = ExtResource("1_dn8i6")
 
 [node name="Node2D" parent="." unique_id=315610404 instance=ExtResource("2_ylkyd")]
 
-[node name="Pseudo3DController" type="Node" parent="." unique_id=1200000001]
+[node name="Pseudo3DController" type="Node" parent="."]
 script = ExtResource("11_pseudo3d")
 
 [node name="c3" parent="." unique_id=2008111130 instance=ExtResource("3_igtjs")]
