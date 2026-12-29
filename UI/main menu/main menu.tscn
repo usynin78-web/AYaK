@@ -131,7 +131,6 @@ offset_left = -500.0
 offset_top = -500.0
 offset_right = 500.00012
 offset_bottom = 500.00024
-scale = Vector2(0.5, 0.5)
 grow_horizontal = 2
 grow_vertical = 2
 accessibility_name = "are you a killer?"
