@@ -1,4 +1,3 @@
-
 extends Control
 
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
@@ -7,7 +6,8 @@ extends Control
 @onready var exit_button: Button = $VBoxContainer/exit
 @onready var setting_button: Button = $VBoxContainer/setting
 @onready var loading_screen: AnimatedSprite2D = $loading
-@onready var start_prompt: Label = $Control/Label
+# Label теперь лежит внутри дочернего Control, а не TextureRect.
+@onready var start_prompt: Label = get_node_or_null("Control/Label")
 
 var started: bool = false
 
@@ -34,7 +34,10 @@ func _ready() -> void:
 
 
 func _refresh_translated_text() -> void:
-	start_prompt.text = tr("Press any key to start")
+	# Проверяем, найден ли Label, чтобы сцена не падала при изменении дерева узлов.
+	if is_instance_valid(start_prompt):
+		start_prompt.text = tr("Press any key to start")
+
 	start_button.text = tr("Начать")
 	continue_button.text = tr("Продолжить")
 	setting_button.text = tr("Настройки")
