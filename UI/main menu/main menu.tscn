@@ -11,7 +11,7 @@ length = 0.001
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("TextureRect:position")
+tracks/0/path = NodePath("Control/TextureRect:position")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -26,14 +26,14 @@ resource_name = "title_up"
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("TextureRect:position")
+tracks/0/path = NodePath("Control:position")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
 "times": PackedFloat32Array(0.033333335, 0.97),
 "transitions": PackedFloat32Array(0.28717458, 1),
 "update": 0,
-"values": [Vector2(460, 40), Vector2(464, -1032)]
+"values": [Vector2(0, 0), Vector2(0, -1132)]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_qa3qe"]
@@ -120,48 +120,56 @@ scale = Vector2(48.04, 27.04)
 accessibility_name = "background"
 color = Color(0, 0, 0, 1)
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1039214059]
+[node name="Control" type="Control" parent="." unique_id=743376389]
+anchors_preset = 0
+offset_top = -1132.0
+offset_right = 40.0
+offset_bottom = -1092.0
+
+[node name="TextureRect" type="TextureRect" parent="Control" unique_id=1039214059]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -500.0
-offset_top = -500.0
-offset_right = 500.00012
-offset_bottom = 500.00024
+offset_left = 440.0
+offset_top = 20.0
+offset_right = 1341.0
+offset_bottom = 1076.0
 grow_horizontal = 2
 grow_vertical = 2
+scale = Vector2(0.8, 0.8)
 accessibility_name = "are you a killer?"
 texture = ExtResource("1_eje8c")
 stretch_mode = 5
 
-[node name="Label" type="Label" parent="TextureRect" unique_id=1773730869]
+[node name="Label" type="Label" parent="Control" unique_id=1773730869]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -242.0
-offset_top = -45.0
-offset_right = 242.0
+offset_left = 698.00006
+offset_top = 983.0001
+offset_right = 1182.0
+offset_bottom = 1028.0001
 grow_horizontal = 2
 grow_vertical = 0
 accessibility_name = "Press any key to start"
 text = "Press any key to start"
 label_settings = SubResource("LabelSettings_tj3pm")
 
-[node name="Label2" type="Label" parent="TextureRect" unique_id=1854023975]
+[node name="Label2" type="Label" parent="Control" unique_id=1854023975]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = -392.0
-offset_top = -45.000305
-offset_right = -161.0
-offset_bottom = -0.00030517578
+offset_left = 68.0
+offset_top = 982.9998
+offset_right = 299.0
+offset_bottom = 1027.9998
 grow_vertical = 0
 accessibility_name = "ver.0.1.4.dev"
 text = "ver.0.1.4.dev"

@@ -1,3 +1,4 @@
+
 extends Control
 
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
@@ -6,7 +7,7 @@ extends Control
 @onready var exit_button: Button = $VBoxContainer/exit
 @onready var setting_button: Button = $VBoxContainer/setting
 @onready var loading_screen: AnimatedSprite2D = $loading
-@onready var start_prompt: Label = $TextureRect/Label
+@onready var start_prompt: Label = $Control/Label
 
 var started: bool = false
 
@@ -28,7 +29,9 @@ func _ready() -> void:
 
 	if not LocalisationManager.locale_changed.is_connected(_on_locale_changed):
 		LocalisationManager.locale_changed.connect(_on_locale_changed)
+
 	_refresh_translated_text()
+
 
 func _refresh_translated_text() -> void:
 	start_prompt.text = tr("Press any key to start")
@@ -65,6 +68,7 @@ func _input(event: InputEvent) -> void:
 		# После заставки даём геймпаду/клавиатуре начальный фокус.
 		start_button.grab_focus()
 
+
 func _on_start_pressed():
 	var tree = get_tree()
 	await _play_loading_full_animation()
@@ -75,6 +79,7 @@ func _on_start_pressed():
 	else:
 		push_error(tr("SceneTree не найден"))
 
+
 func _on_continue_pressed() -> void:
 	var tree := get_tree()
 	await _play_loading_full_animation()
@@ -84,11 +89,14 @@ func _on_continue_pressed() -> void:
 	else:
 		push_error(tr("SceneTree не найден"))
 
+
 func _on_setting_pressed() -> void:
 	get_tree().change_scene_to_file("res://UI/settings/setting.tscn")
 
+
 func _on_exit_pressed() -> void:
 	get_tree().quit()
+
 
 func _play_loading_full_animation() -> void:
 	if not _has_valid_loading_animation_frames():
@@ -103,33 +111,46 @@ func _play_loading_full_animation() -> void:
 	else:
 		await get_tree().process_frame
 
+
 func _get_loading_animation_duration() -> float:
 	if loading_screen.sprite_frames == null:
 		return 0.0
+
 	var animation_name := loading_screen.animation
 	if animation_name == &"":
 		return 0.0
+
 	var frame_count := loading_screen.sprite_frames.get_frame_count(animation_name)
 	if frame_count <= 0:
 		return 0.0
+
 	var total_frame_duration := 0.0
+
 	for frame in frame_count:
 		total_frame_duration += loading_screen.sprite_frames.get_frame_duration(animation_name, frame)
+
 	var playback_speed := loading_screen.sprite_frames.get_animation_speed(animation_name) * absf(loading_screen.speed_scale)
+
 	if playback_speed <= 0.0:
 		return 0.0
+
 	return total_frame_duration / playback_speed
+
 
 func _has_valid_loading_animation_frames() -> bool:
 	if loading_screen == null or loading_screen.sprite_frames == null:
 		return false
+
 	var animation_name := loading_screen.animation
 	if animation_name == &"":
 		return false
+
 	var frame_count := loading_screen.sprite_frames.get_frame_count(animation_name)
 	if frame_count <= 0:
 		return false
+
 	for frame in frame_count:
 		if loading_screen.sprite_frames.get_frame_texture(animation_name, frame) == null:
 			return false
+
 	return true
