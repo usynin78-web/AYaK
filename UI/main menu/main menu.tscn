@@ -139,8 +139,8 @@ stretch_mode = 5
 
 [node name="Logo" type="TextureRect" parent="TextureRect"]
 layout_mode = 0
-position = Vector2(100, 100)
-size = Vector2(800, 800)
+position = Vector2(250, 250)
+size = Vector2(500, 500)
 texture = ExtResource("1_eje8c")
 stretch_mode = 5
 
