@@ -64,6 +64,7 @@ scale = Vector2(0.455, 0.455)
 texture = ExtResource("5_mm2yq")
 
 [node name="TextureRect3" type="TextureRect" parent="." unique_id=439871290]
+visible = false
 layout_mode = 0
 offset_left = 461.99997
 offset_top = -3.9999998
@@ -73,6 +74,7 @@ scale = Vector2(0.46500236, 0.45717216)
 texture = ExtResource("6_f0l3s")
 
 [node name="TextureRect4" type="TextureRect" parent="." unique_id=306563465]
+visible = false
 layout_mode = 0
 offset_left = 459.0
 offset_right = 983.0
