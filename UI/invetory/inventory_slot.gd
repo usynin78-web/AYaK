@@ -11,7 +11,8 @@ signal item_double_clicked(origin_index: int)
 const DRAG_TYPE := "inventory_slot"
 const DRAG_PREVIEW_SIZE := Vector2(102, 102)
 const ITEM_FONT = preload("res://font/Neucha forayak/Neucha-Regular.ttf")
-const SLOT_BORDER_COLOR := Color("#3C2B1A")
+const SLOT_DARK_TEXTURE := preload("res://UI/invetory/slot_dark.png")
+const SLOT_LIGHT_TEXTURE := preload("res://UI/invetory/slot_light.png")
 const SLOT_HIGHLIGHT_COLOR := Color("#7B5D41")
 
 var slot_index: int = -1
@@ -53,13 +54,19 @@ func _ready() -> void:
 
 # Прозрачный фон и коричневая рамка. Наведение/фокус подсвечивают рамку.
 func _apply_slot_style() -> void:
+	# Чередуем два нарисованных варианта, чтобы сетка выглядела живее.
+	# StyleBoxTexture отображает PNG как фон кнопки, сохраняя кликабельную область слота.
+	var slot_texture: Texture2D = SLOT_DARK_TEXTURE if slot_index % 2 == 0 else SLOT_LIGHT_TEXTURE
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var style := StyleBoxFlat.new()
-		style.draw_center = false
-		style.bg_color = Color(0, 0, 0, 0)
-		style.border_color = SLOT_HIGHLIGHT_COLOR if state in ["hover", "pressed", "focus"] else SLOT_BORDER_COLOR
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(6)
+		var style := StyleBoxTexture.new()
+		style.texture = slot_texture
+		style.draw_center = true
+		style.texture_margin_left = 0.0
+		style.texture_margin_top = 0.0
+		style.texture_margin_right = 0.0
+		style.texture_margin_bottom = 0.0
+		if state in ["hover", "pressed", "focus"]:
+			style.modulate_color = Color(1.12, 1.12, 1.12, 1.0)
 		add_theme_stylebox_override(state, style)
 
 
