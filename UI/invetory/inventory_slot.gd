@@ -9,7 +9,7 @@ signal item_drag_started(slot_index: int)
 signal item_double_clicked(origin_index: int)
 
 const DRAG_TYPE := "inventory_slot"
-const DRAG_PREVIEW_SIZE := Vector2(160, 160)
+const DRAG_PREVIEW_SIZE := Vector2(128, 128)
 const ITEM_FONT = preload("res://font/Neucha forayak/Neucha-Regular.ttf")
 
 var slot_index: int = -1
@@ -34,7 +34,7 @@ var _frame: Panel
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(250, 250)
+	custom_minimum_size = Vector2(200, 200)
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Ячейки доступны для навигации стрелками/D-pad и активации кнопкой A.
@@ -65,7 +65,7 @@ func _create_overlays() -> void:
 	_item_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_item_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_item_label.add_theme_font_override("font", ITEM_FONT)
-	_item_label.add_theme_font_size_override("font_size", 40)
+	_item_label.add_theme_font_size_override("font_size", 32)
 	_item_label.add_theme_color_override("font_color", Color(0.08, 0.08, 0.08))
 	_item_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_item_rect.add_child(_item_label)
@@ -109,7 +109,7 @@ func set_item(new_item: ItemData, amount: int = 1) -> void:
 	reserved_item = null
 	# Каждый предмет получает собственный небольшой сдвиг и наклон при размещении.
 	# Случайность только визуальная: сетка по-прежнему хранит точные слоты.
-	_item_visual_offset = Vector2(randf_range(-9.0, 9.0), randf_range(-8.0, 8.0))
+	_item_visual_offset = Vector2(randf_range(-7.0, 7.0), randf_range(-6.0, 6.0))
 	_item_visual_rotation = randf_range(-0.035, 0.035)
 	_refresh_slot()
 
@@ -156,8 +156,8 @@ func show_frame(cells: Vector2i, color: Color) -> void:
 	var style := StyleBoxFlat.new()
 	style.draw_center = false
 	style.border_color = color
-	style.set_border_width_all(8)
-	style.set_corner_radius_all(12)
+	style.set_border_width_all(5)
+	style.set_corner_radius_all(10)
 	_frame.add_theme_stylebox_override("panel", style)
 	_frame.position = Vector2.ZERO
 	_frame.size = span_for(cells)
