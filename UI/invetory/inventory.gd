@@ -51,6 +51,12 @@ func _ready() -> void:
 	hide()
 	grid.columns = columns
 	# Empty inventory background passes drag events to this full-screen drop target.
+	# У панели инвентаря прозрачная заливка: видны только слоты и предметы.
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0, 0, 0, 0)
+	panel_style.border_color = Color(0, 0, 0, 0)
+	panel_style.set_border_width_all(0)
+	$Panel.add_theme_stylebox_override("panel", panel_style)
 	$Panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	$Panel/ScrollContainer.mouse_filter = Control.MOUSE_FILTER_PASS
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
