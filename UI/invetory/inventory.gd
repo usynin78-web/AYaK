@@ -1056,7 +1056,12 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	return true
 
 
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
+func _drop_data(at_position: Vector2, data: Variant) -> void:
+	# Перетаскивание в пределах панели инвентаря не выбрасывает предмет.
+	# Слоты сами обрабатывают drop, а пустые промежутки просто поглощают его.
+	if _is_inside_inventory_panel(at_position):
+		return
+
 	if not data is Dictionary:
 		return
 
@@ -1067,6 +1072,15 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	_hide_action_menu()
 	selected_slot_index = from_index
 	_drop_inventory_item()
+
+
+# Проверяет попадание курсора в визуальную панель инвентаря,
+# учитывая реальные canvas-трансформации и масштаб интерфейса.
+func _is_inside_inventory_panel(root_local_position: Vector2) -> bool:
+	var pointer_viewport := get_global_transform_with_canvas() * root_local_position
+	var panel := $Panel as Control
+	var panel_local_position := panel.get_global_transform_with_canvas().affine_inverse() * pointer_viewport
+	return Rect2(Vector2.ZERO, panel.size).has_point(panel_local_position)
 
 
 # Двойной клик мышью и кнопка X на геймпаде поворачивают выбранный предмет.
