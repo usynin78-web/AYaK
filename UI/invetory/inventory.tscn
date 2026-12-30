@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://ckbi5i231mv4f"]
 
 [ext_resource type="Script" uid="uid://dxpb6u1ekava7" path="res://UI/invetory/inventory.gd" id="1_4g23d"]
+[ext_resource type="Texture2D" uid="uid://cf68iyunqyl01" path="res://Gameplay object button/inventory panel_20261230185541.png" id="2_juyye"]
 
 [node name="Inventory" type="Control" unique_id=1625857414]
 layout_mode = 3
@@ -10,6 +11,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_4g23d")
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=1987504890]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("2_juyye")
 
 [node name="Panel" type="Panel" parent="." unique_id=1048940405]
 layout_mode = 1
