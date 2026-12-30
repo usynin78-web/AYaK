@@ -79,13 +79,25 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Install Android export dependencies
+      # Тег релиза может содержать старый export_presets.cfg. Берём актуальные
+      # пресеты из main, а игровой код и ресурсы остаются строго из выбранного тега.
+      - name: Load current export presets
+        run: |
+          git fetch origin main
+          git show origin/main:export_presets.cfg > export_presets.cfg
+
+      - name: Install Java for Android export
         if: matrix.kind == 'android'
-        uses: android-actions/setup-android@v3
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
       - name: Install Android SDK packages
         if: matrix.kind == 'android'
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Prepare build directory
         run: mkdir -p build dist
