@@ -270,13 +270,15 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 
 func _create_drag_preview(source_item: ItemData, source: int, at_position: Vector2) -> Control:
 	var preview := Control.new()
-	preview.set_script(load("res://UI/invetory/item_visual.gd"))
+	# Preview должен иметь собственную ненулевую область, чтобы Godot корректно
+	# рассчитывал его canvas-трансформацию во время перетаскивания.
+	var cells := source_item.get_cells()
+	preview.size = DRAG_PREVIEW_SIZE if cells == Vector2i.ONE else span_for(cells)
 
 	# Отображаем предмет поверх остальных элементов.
 	preview.z_index = 100
 	preview.z_as_relative = false
 
-	var cells := source_item.get_cells()
 	if cells == Vector2i.ONE and source_item.icon != null:
 		var texture_rect := TextureRect.new()
 		texture_rect.texture = source_item.icon
