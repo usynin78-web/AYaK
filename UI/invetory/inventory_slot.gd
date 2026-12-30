@@ -11,6 +11,8 @@ signal item_double_clicked(origin_index: int)
 const DRAG_TYPE := "inventory_slot"
 const DRAG_PREVIEW_SIZE := Vector2(128, 128)
 const ITEM_FONT = preload("res://font/Neucha forayak/Neucha-Regular.ttf")
+const SLOT_BORDER_COLOR := Color("#3C2B1A")
+const SLOT_HIGHLIGHT_COLOR := Color("#7B5D41")
 
 var slot_index: int = -1
 var item: ItemData = null
@@ -39,9 +41,22 @@ func _ready() -> void:
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Ячейки доступны для навигации стрелками/D-pad и активации кнопкой A.
 	focus_mode = Control.FOCUS_ALL
+	_apply_slot_style()
 	# При наведении сообщаем инвентарю, какая ячейка выбрана.
 	mouse_entered.connect(_on_mouse_entered)
 	_create_overlays()
+
+
+# Прозрачный фон и коричневая рамка. Наведение/фокус подсвечивают рамку.
+func _apply_slot_style() -> void:
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := StyleBoxFlat.new()
+		style.draw_center = false
+		style.bg_color = Color(0, 0, 0, 0)
+		style.border_color = SLOT_HIGHLIGHT_COLOR if state in ["hover", "pressed", "focus"] else SLOT_BORDER_COLOR
+		style.set_border_width_all(3)
+		style.set_corner_radius_all(8)
+		add_theme_stylebox_override(state, style)
 
 
 # Дочерние узлы рисуются поверх соседних ячеек и не перехватывают мышь,
