@@ -5,6 +5,8 @@
 [ext_resource type="FontFile" uid="uid://cksmuq6fd0iiv" path="res://font/Neucha forayak/Neucha-Regular.ttf" id="3_mtgh7"]
 [ext_resource type="Texture2D" uid="uid://icyf5g1c4t3" path="res://emotion/c3/он такой смешной))_20251030204633.png" id="4_mtgh7"]
 [ext_resource type="Texture2D" uid="uid://cs88ebsbawbb7" path="res://emotion/c3/Без названия33_20251029113521.png" id="5_mm2yq"]
+[ext_resource type="Texture2D" uid="uid://bsyarlqg2l630" path="res://emotion/c3/Без названия33_20251028131343.png" id="6_f0l3s"]
+[ext_resource type="Texture2D" uid="uid://t1iaartmuujh" path="res://emotion/c3/он такой смешной))_20251104144252.png" id="7_fq6op"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_oald3"]
 font = ExtResource("3_mtgh7")
@@ -60,3 +62,20 @@ offset_right = 986.0
 offset_bottom = 508.0
 scale = Vector2(0.455, 0.455)
 texture = ExtResource("5_mm2yq")
+
+[node name="TextureRect3" type="TextureRect" parent="." unique_id=439871290]
+layout_mode = 0
+offset_left = 461.99997
+offset_top = -3.9999998
+offset_right = 986.0
+offset_bottom = 508.0
+scale = Vector2(0.46500236, 0.45717216)
+texture = ExtResource("6_f0l3s")
+
+[node name="TextureRect4" type="TextureRect" parent="." unique_id=306563465]
+layout_mode = 0
+offset_left = 459.0
+offset_right = 983.0
+offset_bottom = 512.0
+scale = Vector2(0.47227457, 0.44527796)
+texture = ExtResource("7_fq6op")
