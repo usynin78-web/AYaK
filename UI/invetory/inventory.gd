@@ -50,6 +50,9 @@ func _ready() -> void:
 
 	hide()
 	grid.columns = columns
+	# Чуть увеличиваем промежутки, чтобы слоты не слипались визуально.
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
 	# Empty inventory background passes drag events to this full-screen drop target.
 	# У панели инвентаря прозрачная заливка: видны только слоты и предметы.
 	var panel_style := StyleBoxFlat.new()
