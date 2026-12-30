@@ -37,6 +37,8 @@ var _frame: Panel
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(160, 160)
+	# Каждый слот слегка наклонён по-своему для неидеальной, живой раскладки.
+	rotation = randf_range(-0.018, 0.018) # Примерно от -1° до +1°.
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Ячейки доступны для навигации стрелками/D-pad и активации кнопкой A.
