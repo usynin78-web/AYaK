@@ -1,12 +1,9 @@
 name: Build and Publish AYaK Release
 
 on:
-  # Каждый новый тег версии автоматически запускает сборку и публикацию релиза.
   push:
     tags:
       - 'v*'
-
-  # Ручной запуск для уже существующего тега.
   workflow_dispatch:
     inputs:
       tag:
@@ -30,7 +27,6 @@ jobs:
   build:
     name: Build ${{ matrix.platform }}
     runs-on: ubuntu-latest
-
     strategy:
       fail-fast: false
       matrix:
@@ -79,8 +75,7 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      # Тег релиза может содержать старый export_presets.cfg. Берём актуальные
-      # пресеты из main, а игровой код и ресурсы остаются строго из выбранного тега.
+      # Используем актуальные экспортные пресеты из main, даже если сам тег старый.
       - name: Load current export presets
         run: |
           git fetch origin main
@@ -99,7 +94,6 @@ jobs:
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
 
-
       - name: Prepare build directory
         run: mkdir -p build dist
 
@@ -109,7 +103,13 @@ jobs:
           PRESET: ${{ matrix.preset }}
           OUTPUT: ${{ matrix.output }}
         run: |
-          godot --headless --path . --export-release "$PRESET" "$OUTPUT"
+          # Android в CI собираем debug APK: он подписывается автоматически.
+          # Release APK требует собственного keystore и паролей, которых нет в репозитории.
+          if [[ "$PRESET" == "Android" ]]; then
+            godot --headless --path . --export-debug "$PRESET" "$OUTPUT"
+          else
+            godot --headless --path . --export-release "$PRESET" "$OUTPUT"
+          fi
           test -s "$OUTPUT"
 
           # Desktop-экспорты Godot создают исполняемый файл и отдельный PCK.
@@ -158,7 +158,6 @@ jobs:
     if: inputs.build_only != true
     needs: build
     runs-on: ubuntu-latest
-
     steps:
       - name: Get tagged source
         uses: actions/checkout@v4
@@ -180,13 +179,10 @@ jobs:
             "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
             -f tag_name="$TAG" \
             --jq '.body' > release-notes.md
-
           if ! grep -q '[^[:space:]]' release-notes.md; then
             echo "::error::GitHub не вернул описание изменений."
             exit 1
           fi
-
-          echo "Generated release notes:"
           cat release-notes.md
 
       - name: Check build files
@@ -209,16 +205,9 @@ jobs:
           if [[ "$TAG" == *".dev"* ]]; then
             RELEASE_FLAGS+=(--prerelease)
           fi
-
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
-            gh release edit "$TAG" \
-              --title "AYaK $TAG" \
-              --notes-file release-notes.md \
-              "${RELEASE_FLAGS[@]}"
+            gh release edit "$TAG" --title "AYaK $TAG" --notes-file release-notes.md "${RELEASE_FLAGS[@]}"
           else
-            gh release create "$TAG" dist/* \
-              --title "AYaK $TAG" \
-              --notes-file release-notes.md \
-              "${RELEASE_FLAGS[@]}"
+            gh release create "$TAG" dist/* --title "AYaK $TAG" --notes-file release-notes.md "${RELEASE_FLAGS[@]}"
           fi
