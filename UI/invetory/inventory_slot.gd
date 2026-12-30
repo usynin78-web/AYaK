@@ -9,7 +9,7 @@ signal item_drag_started(slot_index: int)
 signal item_double_clicked(origin_index: int)
 
 const DRAG_TYPE := "inventory_slot"
-const DRAG_PREVIEW_SIZE := Vector2(128, 128)
+const DRAG_PREVIEW_SIZE := Vector2(102, 102)
 const ITEM_FONT = preload("res://font/Neucha forayak/Neucha-Regular.ttf")
 const SLOT_BORDER_COLOR := Color("#3C2B1A")
 const SLOT_HIGHLIGHT_COLOR := Color("#7B5D41")
@@ -36,7 +36,7 @@ var _frame: Panel
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(200, 200)
+	custom_minimum_size = Vector2(160, 160)
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Ячейки доступны для навигации стрелками/D-pad и активации кнопкой A.
@@ -54,8 +54,8 @@ func _apply_slot_style() -> void:
 		style.draw_center = false
 		style.bg_color = Color(0, 0, 0, 0)
 		style.border_color = SLOT_HIGHLIGHT_COLOR if state in ["hover", "pressed", "focus"] else SLOT_BORDER_COLOR
-		style.set_border_width_all(3)
-		style.set_corner_radius_all(8)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(6)
 		add_theme_stylebox_override(state, style)
 
 
@@ -80,7 +80,7 @@ func _create_overlays() -> void:
 	_item_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_item_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_item_label.add_theme_font_override("font", ITEM_FONT)
-	_item_label.add_theme_font_size_override("font_size", 32)
+	_item_label.add_theme_font_size_override("font_size", 26)
 	_item_label.add_theme_color_override("font_color", Color(0.08, 0.08, 0.08))
 	_item_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_item_rect.add_child(_item_label)
@@ -124,7 +124,7 @@ func set_item(new_item: ItemData, amount: int = 1) -> void:
 	reserved_item = null
 	# Каждый предмет получает собственный небольшой сдвиг и наклон при размещении.
 	# Случайность только визуальная: сетка по-прежнему хранит точные слоты.
-	_item_visual_offset = Vector2(randf_range(-7.0, 7.0), randf_range(-6.0, 6.0))
+	_item_visual_offset = Vector2(randf_range(-5.0, 5.0), randf_range(-4.0, 4.0))
 	_item_visual_rotation = randf_range(-0.035, 0.035)
 	_refresh_slot()
 
@@ -171,8 +171,8 @@ func show_frame(cells: Vector2i, color: Color) -> void:
 	var style := StyleBoxFlat.new()
 	style.draw_center = false
 	style.border_color = color
-	style.set_border_width_all(5)
-	style.set_corner_radius_all(10)
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(8)
 	_frame.add_theme_stylebox_override("panel", style)
 	_frame.position = Vector2.ZERO
 	_frame.size = span_for(cells)
@@ -238,8 +238,8 @@ func _show_item_rect(cells: Vector2i) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = item.get_display_color()
 	style.border_color = style.bg_color.darkened(0.45)
-	style.set_border_width_all(6)
-	style.set_corner_radius_all(12)
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(8)
 	_item_rect.add_theme_stylebox_override("panel", style)
 	_item_rect.position = _item_visual_offset
 	_item_rect.size = span_for(cells)
