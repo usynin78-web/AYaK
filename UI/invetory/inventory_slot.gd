@@ -54,19 +54,16 @@ func _ready() -> void:
 
 # Прозрачный фон и коричневая рамка. Наведение/фокус подсвечивают рамку.
 func _apply_slot_style() -> void:
-	# Чередуем два нарисованных варианта, чтобы сетка выглядела живее.
+	# Обычное состояние использует тёмный PNG, наведение — светлый.
 	# StyleBoxTexture отображает PNG как фон кнопки, сохраняя кликабельную область слота.
-	var slot_texture: Texture2D = SLOT_DARK_TEXTURE if slot_index % 2 == 0 else SLOT_LIGHT_TEXTURE
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var style := StyleBoxTexture.new()
-		style.texture = slot_texture
+		style.texture = SLOT_LIGHT_TEXTURE if state in ["hover", "pressed", "focus"] else SLOT_DARK_TEXTURE
 		style.draw_center = true
 		style.texture_margin_left = 0.0
 		style.texture_margin_top = 0.0
 		style.texture_margin_right = 0.0
 		style.texture_margin_bottom = 0.0
-		if state in ["hover", "pressed", "focus"]:
-			style.modulate_color = Color(1.0, 1.0, 1.0, 1.0)
 		add_theme_stylebox_override(state, style)
 
 
