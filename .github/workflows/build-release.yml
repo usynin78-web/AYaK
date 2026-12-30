@@ -35,16 +35,36 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: Windows x86_64
-            preset: Windows Desktop
-            output: build/AYaK-windows-x86_64.exe
-            package: AYaK-windows-x86_64.zip
+          - platform: Windows x86 (32-bit)
+            preset: Windows x86
+            output: build/AYaK-windows-x86.exe
+            package: AYaK-windows-x86.zip
+            kind: windows
+          - platform: Windows ARM64
+            preset: Windows ARM
+            output: build/AYaK-windows-arm64.exe
+            package: AYaK-windows-arm64.zip
             kind: windows
           - platform: Linux x86_64
-            preset: Linux
+            preset: Linux x86_64
             output: build/AYaK-linux-x86_64
             package: AYaK-linux-x86_64.tar.gz
             kind: linux
+          - platform: Linux ARM32
+            preset: Linux ARM32
+            output: build/AYaK-linux-arm32
+            package: AYaK-linux-arm32.tar.gz
+            kind: linux
+          - platform: Linux ARM64
+            preset: Linux ARM64
+            output: build/AYaK-linux-arm64
+            package: AYaK-linux-arm64.tar.gz
+            kind: linux
+          - platform: Android (universal APK)
+            preset: Android
+            output: build/AYaK-android.apk
+            package: AYaK-android.apk
+            kind: android
 
     steps:
       - name: Get repository
@@ -59,6 +79,10 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Install Android export dependencies
+        if: matrix.kind == 'android'
+        uses: android-actions/setup-android@v3
+
       - name: Prepare build directory
         run: mkdir -p build dist
 
@@ -69,10 +93,12 @@ jobs:
           OUTPUT: ${{ matrix.output }}
         run: |
           godot --headless --path . --export-release "$PRESET" "$OUTPUT"
-
-          # Проверяем, что исполняемый файл и отдельный PCK действительно созданы.
           test -s "$OUTPUT"
-          test -s "${OUTPUT%.*}.pck"
+
+          # Desktop-экспорты Godot создают исполняемый файл и отдельный PCK.
+          if [[ "$PRESET" != "Android" ]]; then
+            test -s "${OUTPUT%.*}.pck"
+          fi
 
       - name: Package Windows build
         if: matrix.kind == 'windows'
@@ -93,10 +119,19 @@ jobs:
           tar -czf "dist/$PACKAGE" -C build "$(basename "$OUTPUT")" "$(basename "${OUTPUT%.*}.pck")"
           test -s "dist/$PACKAGE"
 
+      - name: Prepare Android APK
+        if: matrix.kind == 'android'
+        env:
+          OUTPUT: ${{ matrix.output }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          cp "$OUTPUT" "dist/$PACKAGE"
+          test -s "dist/$PACKAGE"
+
       - name: Upload packaged build
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.kind }}-build
+          name: ${{ matrix.kind }}-${{ matrix.platform }}-build
           path: dist/${{ matrix.package }}
           if-no-files-found: error
           retention-days: 14
@@ -113,7 +148,7 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - name: Download Windows and Linux builds
+      - name: Download all platform builds
         uses: actions/download-artifact@v4
         with:
           path: dist
@@ -124,7 +159,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          # GitHub собирает описание изменений с момента предыдущего релиза.
           gh api --method POST \
             "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
             -f tag_name="$TAG" \
@@ -141,8 +175,12 @@ jobs:
       - name: Check build files
         run: |
           ls -lh dist
-          test -s dist/AYaK-windows-x86_64.zip
+          test -s dist/AYaK-windows-x86.zip
+          test -s dist/AYaK-windows-arm64.zip
           test -s dist/AYaK-linux-x86_64.tar.gz
+          test -s dist/AYaK-linux-arm32.tar.gz
+          test -s dist/AYaK-linux-arm64.tar.gz
+          test -s dist/AYaK-android.apk
 
       - name: Create or update and publish release
         env:
@@ -150,21 +188,18 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         shell: bash
         run: |
-          # Версии с .dev автоматически помечаются как предварительные релизы.
           RELEASE_FLAGS=()
           if [[ "$TAG" == *".dev"* ]]; then
             RELEASE_FLAGS+=(--prerelease)
           fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # Повторный запуск обновляет файлы и описание существующего релиза.
             gh release upload "$TAG" dist/* --clobber
             gh release edit "$TAG" \
               --title "AYaK $TAG" \
               --notes-file release-notes.md \
               "${RELEASE_FLAGS[@]}"
           else
-            # Новый релиз сразу публикуется, а не остаётся черновиком.
             gh release create "$TAG" dist/* \
               --title "AYaK $TAG" \
               --notes-file release-notes.md \
