@@ -7,7 +7,7 @@ AYaK is a work in progress. Features, controls, and technical requirements may c
 ## Project status
 
 <!-- AYaK:VERSION:START -->
-The latest published release is **v.0.1.3.dev**.
+The latest published release is **v0.1.4.dev**.
 <!-- AYaK:VERSION:END -->
 
 AYaK is currently in an early prototype stage. The repository's main branch contains ongoing development and may be newer than the latest published release.
@@ -28,39 +28,40 @@ These are development features; the game is not complete or feature-frozen.
 ## Latest release
 
 <!-- AYaK:RELEASE:START -->
-**v.0.1.3.dev** · 2026-11-17 · Release
+**v0.1.4.dev** · 2026-12-30 · Release
 
-[Open release page](https://github.com/usynin78-web/AYaK/releases/tag/v.0.1.3.dev)
+[Open release page](https://github.com/usynin78-web/AYaK/releases/tag/v0.1.4.dev)
 
 ### Changes
 
-### What's added:
+### A major update has been released, focusing primarily on the inventory system!
 
-> 1. **English** localization
-> 2. **Game Over** screen
-> 3. **Daily statistics**, showing health and motivation, with the option to **continue** or **restart**
-> 4. NPC functionality has been **improved**. They no longer stick to each other and can also be pushed.
+What’s been added:
 
-What to expect in the next update (presumably):
+> 1. A nearly complete **inventory** system:
+> 
+> > 1. Items can now be rearranged and rotated within the **inventory**.
+> > 2. Items can be picked **up** and **dropped**.
+> > 3. Item positions are **saved** after being moved (this was the most challenging part to implement).
+> > 4. New tooltips have been added near the test item.
+> 
+>  2. A new experimental **"Pseudo-3D"** mode: The game is no longer strictly 2D; a 3D perspective effect is applied to the test room as the player moves. Note that this effect is not yet optimized, which causes a significant drop in FPS.
+>  3. Gamepad controls are nearly finished—everything works except for the settings menu.
+>  4. Mobile controls have been improved for a better user experience.
+>  5. The game logo has been updated and added to the main menu.
 
-> 1. New stat – reputation and its change depending on the player's actions towards NPCs (no longer can they just kill them!)
-> 2. Dialogue system and first dialogue
-> 3. Inventory and the ability to pick up items
 
-(Fan fact: if you press the I key in this version, you'll see an early prototype of the inventory)
+Potential future additions:
 
-Also, the bugs from #issue #16  have been successfully fixed.
+>  1. Optimization of the Pseudo-3D effect.
+>  2. A new stat: Reputation.
+>  3. An initial prototype of a dialogue system.
+>  4. Inventory refactoring: The current codebase is overly bloated and handles too many responsibilities, which makes it difficult to implement different types of inventory systems.
+>  5. Further improvements to gamepad controls.
 
 ### Downloads
 
-- [AYaK.apk](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/AYaK.apk) (125.7 MB)
-- [linux_32.tar.gz](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/linux_32.tar.gz) (40.7 MB)
-- [linux_32arm.tar.gz](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/linux_32arm.tar.gz) (38.5 MB)
-- [linux_64.tar.gz](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/linux_64.tar.gz) (40.4 MB)
-- [linux_64arm.tar.gz](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/linux_64arm.tar.gz) (40.2 MB)
-- [win32.zip](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/win32.zip) (48.4 MB)
-- [win64.tar.gz](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/win64.tar.gz) (47.3 MB)
-- [win_arm.zip](https://github.com/usynin78-web/AYaK/releases/download/v.0.1.3.dev/win_arm.zip) (44.1 MB)
+_No files attached to this release._
 <!-- AYaK:RELEASE:END -->
 
 [Browse all releases](https://github.com/usynin78-web/AYaK/releases)
