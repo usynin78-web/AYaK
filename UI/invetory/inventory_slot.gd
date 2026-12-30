@@ -66,7 +66,7 @@ func _apply_slot_style() -> void:
 		style.texture_margin_right = 0.0
 		style.texture_margin_bottom = 0.0
 		if state in ["hover", "pressed", "focus"]:
-			style.modulate_color = Color(1.12, 1.12, 1.12, 1.0)
+			style.modulate_color = Color(1.0, 1.0, 1.0, 1.0)
 		add_theme_stylebox_override(state, style)
 
 
