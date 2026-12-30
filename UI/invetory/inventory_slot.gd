@@ -37,8 +37,8 @@ var _frame: Panel
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(160, 160)
-	# Каждый слот слегка наклонён по-своему для неидеальной, живой раскладки.
-	rotation = randf_range(-0.018, 0.018) # Примерно от -1° до +1°.
+	# GridContainer сам управляет геометрией детей и может сбрасывать их rotation.
+	# Поэтому наклон применяем к отдельному визуальному контейнеру, а не к кнопке-слоту.
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Ячейки доступны для навигации стрелками/D-pad и активации кнопкой A.
@@ -47,6 +47,8 @@ func _ready() -> void:
 	# При наведении сообщаем инвентарю, какая ячейка выбрана.
 	mouse_entered.connect(_on_mouse_entered)
 	_create_overlays()
+	# Визуальная рамка получает свой независимый наклон, не меняя hitbox слота.
+	_item_rect.rotation = randf_range(-0.018, 0.018)
 
 
 # Прозрачный фон и коричневая рамка. Наведение/фокус подсвечивают рамку.
