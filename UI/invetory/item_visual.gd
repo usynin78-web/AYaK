@@ -9,10 +9,17 @@ var _rotation_strength: float = 0.045
 
 
 func _ready() -> void:
-	_last_position = get_global_mouse_position()
+	# Drag preview может создаваться до помещения в SceneTree.
+	# Считываем позицию мыши только после входа в дерево сцены.
+	if is_inside_tree():
+		_last_position = get_global_mouse_position()
 
 
 func _process(delta: float) -> void:
+	# Не обращаемся к canvas-трансформации Control, пока preview вне SceneTree.
+	if not is_inside_tree():
+		return
+
 	var mouse_position := get_global_mouse_position()
 	var movement := mouse_position - _last_position
 	_last_position = mouse_position
