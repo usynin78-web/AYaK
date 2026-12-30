@@ -293,6 +293,8 @@ func _create_drag_preview(source_item: ItemData, source: int, at_position: Vecto
 	# Отображаем предмет поверх остальных элементов.
 	preview.z_index = 100
 	preview.z_as_relative = false
+	# Скрипт раскачки использует скорость мыши, не canvas-трансформации.
+	preview.set_script(load("res://UI/invetory/item_visual.gd"))
 
 	if cells == Vector2i.ONE and source_item.icon != null:
 		var texture_rect := TextureRect.new()
