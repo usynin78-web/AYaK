@@ -39,10 +39,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -420.0
+offset_left = -445.0
 offset_top = -260.0
-offset_right = 420.0
-offset_bottom = 260.0
+offset_right = 445.0
+offset_bottom = 276.0
 grow_horizontal = 2
 grow_vertical = 2
 
