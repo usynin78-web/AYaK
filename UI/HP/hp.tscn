@@ -1,11 +1,11 @@
-[gd_scene load_steps=5 format=3 uid="uid://cfjm7vprwitbq"]
+[gd_scene format=3 uid="uid://cfjm7vprwitbq"]
 
 [ext_resource type="Texture2D" uid="uid://dx5srf8fubwwi" path="res://UI/HP/Без названия98_20260329021704.png" id="1_8v7o7"]
 [ext_resource type="Script" uid="uid://t2gd1g3f8vdx" path="res://UI/HP/hp.gd" id="1_guggj"]
 [ext_resource type="Texture2D" uid="uid://eft45k6v5337" path="res://UI/HP/Без названия98_20260329020428.png" id="2_guggj"]
 [ext_resource type="Texture2D" uid="uid://dfwwwx7gylk7v" path="res://UI/HP/Без названия98_20260329022406.png" id="3_q2hib"]
 
-[node name="Control" type="Control" groups=["hp"]]
+[node name="Control" type="Control" unique_id=621745186 groups=["hp"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,7 +14,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_guggj")
 
-[node name="TextureProgressBar" type="TextureProgressBar" parent="."]
+[node name="TextureProgressBar" type="TextureProgressBar" parent="." unique_id=1766712875]
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0

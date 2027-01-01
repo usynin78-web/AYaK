@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://d1iyo0wokvbke"]
 
 [ext_resource type="Script" uid="uid://y7ymu3ojilq3" path="res://loc/roomtest/main.gd" id="1_dn8i6"]
-[ext_resource type="Script" path="res://loc/roomtest/pseudo_3d_room_layers.gd" id="11_pseudo3d"]
 [ext_resource type="PackedScene" uid="uid://ch7xex51hk6aa" path="res://loc/roomtest/room.tscn" id="2_ylkyd"]
 [ext_resource type="PackedScene" uid="uid://b8lfkrsaj8rb3" path="res://animch/c3/c3.tscn" id="3_igtjs"]
 [ext_resource type="PackedScene" uid="uid://cfjm7vprwitbq" path="res://UI/HP/hp.tscn" id="4_0n8at"]
@@ -12,9 +11,9 @@
 [ext_resource type="PackedScene" uid="uid://cmgcjwdltpuys" path="res://UI/game_over/game_over.tscn" id="7_game_over"]
 [ext_resource type="PackedScene" uid="uid://ceksw8vdqxxn" path="res://UI/day/day_transition.tscn" id="7_y1ync"]
 [ext_resource type="PackedScene" uid="uid://ckbi5i231mv4f" path="res://UI/invetory/inventory.tscn" id="8_owyje"]
-[ext_resource type="Resource" uid="uid://kdoouu8tthyi" path="res://UI/invetory/item/test_item.tres" id="8_yixg8"]
 [ext_resource type="PackedScene" uid="uid://b5thgab3hmly1" path="res://UI/day/static_day.tscn" id="10_cxcrd"]
 [ext_resource type="Script" uid="uid://3fnb51h6xqhd" path="res://UI/day/DayManager.gd" id="10_owyje"]
+[ext_resource type="Script" uid="uid://c01o1rqkn777x" path="res://loc/roomtest/pseudo_3d_room_layers.gd" id="11_pseudo3d"]
 
 [sub_resource type="Animation" id="Animation_sjkhc"]
 resource_name = "fade_out"
@@ -41,7 +40,7 @@ script = ExtResource("1_dn8i6")
 
 [node name="Node2D" parent="." unique_id=315610404 instance=ExtResource("2_ylkyd")]
 
-[node name="Pseudo3DController" type="Node" parent="."]
+[node name="Pseudo3DController" type="Node" parent="." unique_id=858087479]
 script = ExtResource("11_pseudo3d")
 
 [node name="c3" parent="." unique_id=2008111130 instance=ExtResource("3_igtjs")]
@@ -58,7 +57,6 @@ offset_bottom = -9.0
 [node name="mtv" parent="UI" unique_id=1657242017 instance=ExtResource("6_fa5je")]
 
 [node name="Inventory" parent="UI" unique_id=1625857414 instance=ExtResource("8_owyje")]
-test_item = ExtResource("8_yixg8")
 
 [node name="GameOver" parent="UI" unique_id=133037511 instance=ExtResource("7_game_over")]
 

@@ -1,16 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cxp3rxk2g5lk1"]
 
-[ext_resource type="Script" path="res://UI/invetory/item/world_inventory_item.gd" id="1"]
+[ext_resource type="Script" uid="uid://rii6kptsfjkc" path="res://UI/invetory/item/world_inventory_item.gd" id="1"]
 
 [sub_resource type="CircleShape2D" id="PickupShape"]
 radius = 45.0
 
-[node name="WorldInventoryItem" type="Area2D"]
+[node name="WorldInventoryItem" type="Area2D" unique_id=1560630309]
 collision_layer = 5
 collision_mask = 5
 script = ExtResource("1")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=855851797]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1363700524]
 shape = SubResource("PickupShape")

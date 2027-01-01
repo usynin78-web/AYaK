@@ -30,24 +30,27 @@ script = ExtResource("1_umhmt")
 
 [node name="static name" type="Label" parent="." unique_id=2134443348]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.08
 anchor_top = 0.02
 anchor_right = 0.92
 anchor_bottom = 0.13
 text = "Статистика дня"
+label_settings = SubResource("LabelSettings_f1jrm")
 horizontal_alignment = 1
 vertical_alignment = 1
-label_settings = SubResource("LabelSettings_f1jrm")
 
 [node name="HSeparator" type="HSeparator" parent="." unique_id=1342417894]
 layout_mode = 1
-anchor_right = 1.0
+anchors_preset = -1
 anchor_top = 0.14
+anchor_right = 1.0
 anchor_bottom = 0.14
 offset_bottom = 4.0
 
 [node name="VSeparator" type="VSeparator" parent="." unique_id=185963336]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.63
 anchor_top = 0.14
 anchor_right = 0.63
@@ -57,7 +60,7 @@ offset_right = 2.0
 
 [node name="HSeparator2" type="HSeparator" parent="." unique_id=316218549]
 layout_mode = 1
-anchor_left = 0.0
+anchors_preset = -1
 anchor_top = 0.65
 anchor_right = 0.63
 anchor_bottom = 0.65
@@ -65,62 +68,63 @@ offset_bottom = 4.0
 
 [node name="static" type="Label" parent="." unique_id=1882502345]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.025
 anchor_top = 0.23
-anchor_right = 0.60
-anchor_bottom = 0.60
+anchor_right = 0.6
+anchor_bottom = 0.6
 text = "Здоровье:
 Мотивация:"
-autowrap_mode = 3
-vertical_alignment = 1
 label_settings = SubResource("LabelSettings_oald3")
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="comment" type="Label" parent="." unique_id=1359640197]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.03
 anchor_top = 0.68
-anchor_right = 0.60
+anchor_right = 0.6
 anchor_bottom = 0.97
 text = "Комментарий:"
-autowrap_mode = 3
-vertical_alignment = 0
 label_settings = SubResource("LabelSettings_wais2")
+autowrap_mode = 3
 
 [node name="next_day" type="Button" parent="." unique_id=136136576]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.65
 anchor_top = 0.22
 anchor_right = 0.99
-anchor_bottom = 0.40
-alignment = 1
-autowrap_mode = 2
+anchor_bottom = 0.4
 accessibility_name = "Продолжить"
 theme = SubResource("Theme_gaj4n")
 theme_type_variation = &"FlatButton"
 text = "Продолжить"
+autowrap_mode = 2
 
 [node name="retry_day" type="Button" parent="." unique_id=1729299179]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.65
 anchor_top = 0.43
 anchor_right = 0.99
 anchor_bottom = 0.61
-alignment = 1
-autowrap_mode = 2
 accessibility_name = "Начать заново"
 theme = SubResource("Theme_gaj4n")
 theme_type_variation = &"FlatButton"
 text = "Начать заново"
+autowrap_mode = 2
 
 [node name="menu" type="Button" parent="." unique_id=885584774]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.65
 anchor_top = 0.73
 anchor_right = 0.99
 anchor_bottom = 0.91
-alignment = 1
-autowrap_mode = 2
 accessibility_name = "В главное меню"
 theme = SubResource("Theme_gaj4n")
 theme_type_variation = &"FlatButton"
 text = "В главное меню"
+autowrap_mode = 2
